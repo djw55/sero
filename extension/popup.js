@@ -13,6 +13,13 @@ const DEFAULTS = {
 
 let settings = { ...DEFAULTS };
 
+// keep the slider's filled track in sync with its value (styled via --fill)
+function paintRange() {
+  const r = $('threshold');
+  const pct = ((r.value - r.min) / (r.max - r.min)) * 100;
+  r.style.setProperty('--fill', `${pct}%`);
+}
+
 async function load() {
   const { settings: s } = await chrome.storage.local.get('settings');
   settings = { ...DEFAULTS, ...(s || {}) };
@@ -21,6 +28,7 @@ async function load() {
   $('threshold').value = Math.round(settings.threshold * 100);
   $('thVal').textContent = `${Math.round(settings.threshold * 100)}%`;
   $('showReal').checked = settings.showRealBadges;
+  paintRange();
 }
 
 function save() {
@@ -32,6 +40,7 @@ $('mode').addEventListener('change', (e) => { settings.mode = e.target.value; sa
 $('threshold').addEventListener('input', (e) => {
   $('thVal').textContent = `${e.target.value}%`;
   settings.threshold = Number(e.target.value) / 100;
+  paintRange();
 });
 $('threshold').addEventListener('change', save);
 $('showReal').addEventListener('change', (e) => { settings.showRealBadges = e.target.checked; save(); });

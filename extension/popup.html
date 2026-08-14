@@ -3,46 +3,100 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body {
-      font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-      width: 300px;
-      margin: 0;
-      padding: 14px 16px;
-      color: #1c1c1e;
-      background: #fafafa;
+    :root {
+      --bg: #060b08;
+      --panel: rgba(14, 26, 18, 0.75);
+      --line: rgba(0, 255, 106, 0.16);
+      --green: #00ff6a;
+      --green-dim: #29c465;
+      --text: #d7ffe6;
+      --muted: #6fa886;
+      --red: #ff3b5c;
+      --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
     }
-    h1 { font-size: 15px; margin: 0 0 2px; }
-    .sub { color: #6b7280; font-size: 11px; margin-bottom: 12px; }
-    .row { display: flex; align-items: center; justify-content: space-between; margin: 9px 0; }
-    .row label { font-weight: 500; }
-    select, input[type="range"] { accent-color: #c42032; }
+    * { box-sizing: border-box; }
+    body {
+      font: 13px/1.5 var(--mono);
+      width: 320px;
+      margin: 0;
+      padding: 16px 18px 14px;
+      color: var(--text);
+      background:
+        radial-gradient(120% 80% at 50% -10%, rgba(0, 255, 106, 0.08), transparent 60%),
+        linear-gradient(180deg, #081008 0%, var(--bg) 100%);
+    }
+    h1 {
+      font-size: 17px; margin: 0; letter-spacing: 3px; font-weight: 700;
+      color: var(--green);
+      text-shadow: 0 0 8px rgba(0, 255, 106, 0.55);
+    }
+    h1::after { content: "_"; animation: blink 1.2s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .sub { color: var(--muted); font-size: 10.5px; margin: 3px 0 14px; letter-spacing: 0.4px; }
+    .row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0; padding: 9px 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+    }
+    .row:first-of-type { border-radius: 10px 10px 0 0; }
+    .row:last-of-type { border-bottom: 1px solid var(--line); border-radius: 0 0 10px 10px; }
+    .row label { font-weight: 500; font-size: 12px; }
+    select {
+      background: #0b1a10; color: var(--text);
+      border: 1px solid var(--line); border-radius: 6px;
+      font: 11.5px var(--mono); padding: 4px 6px; outline: none;
+    }
+    select:focus { border-color: var(--green-dim); box-shadow: 0 0 6px rgba(0, 255, 106, 0.35); }
+    input[type="range"] {
+      -webkit-appearance: none; width: 110px; height: 4px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--green) 0%, var(--green) var(--fill, 43%), #1c2f22 var(--fill, 43%));
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--green); border: 2px solid #06140b;
+      box-shadow: 0 0 8px rgba(0, 255, 106, 0.8); cursor: pointer;
+    }
     .stats {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
-      padding: 8px 12px; margin-top: 12px; font-size: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; margin-top: 12px; font-size: 12px;
+      position: relative; overflow: hidden;
+    }
+    .stats::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 255, 106, 0.025) 2px 4px);
     }
     .stats div { display: flex; justify-content: space-between; margin: 3px 0; }
-    .stats span:last-child { font-weight: 600; }
-    .flagged { color: #c42032; }
-    .engine { color: #6b7280; font-size: 11px; margin-top: 10px; }
-    .switch { position: relative; width: 38px; height: 22px; }
+    .stats span:first-child { color: var(--muted); }
+    .stats span:last-child { font-weight: 700; color: var(--green); text-shadow: 0 0 6px rgba(0, 255, 106, 0.4); }
+    .stats .flagged { color: var(--red); text-shadow: 0 0 6px rgba(255, 59, 92, 0.45); }
+    .engine { color: var(--muted); font-size: 10.5px; margin-top: 10px; }
+    .engine::before { content: "> "; color: var(--green-dim); }
+    .switch { position: relative; width: 40px; height: 22px; flex: none; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider-t {
-      position: absolute; cursor: pointer; inset: 0; background: #d1d5db;
-      border-radius: 22px; transition: .15s;
+      position: absolute; cursor: pointer; inset: 0; background: #16241b;
+      border: 1px solid var(--line); border-radius: 22px; transition: .18s;
     }
     .slider-t:before {
-      content: ""; position: absolute; height: 18px; width: 18px; left: 2px; bottom: 2px;
-      background: #fff; border-radius: 50%; transition: .15s;
+      content: ""; position: absolute; height: 14px; width: 14px; left: 3px; top: 3px;
+      background: #3d5a48; border-radius: 50%; transition: .18s;
     }
-    input:checked + .slider-t { background: #c42032; }
-    input:checked + .slider-t:before { transform: translateX(16px); }
-    #thVal { font-variant-numeric: tabular-nums; }
-    a { color: #c42032; }
+    input:checked + .slider-t { background: rgba(0, 255, 106, 0.16); border-color: var(--green-dim); }
+    input:checked + .slider-t:before {
+      transform: translateX(18px); background: var(--green);
+      box-shadow: 0 0 8px rgba(0, 255, 106, 0.85);
+    }
+    #thVal { font-variant-numeric: tabular-nums; color: var(--green); }
+    a { color: var(--green); }
   </style>
 </head>
 <body>
-  <h1>Sero</h1>
-  <div class="sub">Local AI image detector — everything stays on your device.</div>
+  <h1>SERO</h1>
+  <div class="sub">local AI image detector // nothing leaves this device</div>
 
   <div class="row">
     <label for="enabled">Enabled</label>
@@ -59,7 +113,7 @@
 
   <div class="row">
     <label for="threshold">AI threshold <span id="thVal">65%</span></label>
-    <input type="range" id="threshold" min="50" max="95" step="1" style="width:110px">
+    <input type="range" id="threshold" min="50" max="95" step="1">
   </div>
 
   <div class="row">
@@ -68,11 +122,11 @@
   </div>
 
   <div class="stats">
-    <div><span>Analyzed on this page</span><span id="analyzed">–</span></div>
-    <div><span>Flagged as AI</span><span id="flagged" class="flagged">–</span></div>
+    <div><span>analyzed on this page</span><span id="analyzed">–</span></div>
+    <div><span>flagged as AI</span><span id="flagged" class="flagged">–</span></div>
   </div>
 
-  <div class="engine" id="engine">Engine: checking…</div>
+  <div class="engine" id="engine">engine: checking…</div>
 
   <script src="popup.js"></script>
 </body>

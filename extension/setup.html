@@ -4,30 +4,75 @@
   <meta charset="utf-8">
   <title>Sero — Setup</title>
   <style>
+    :root {
+      --bg: #060b08;
+      --panel: rgba(14, 26, 18, 0.72);
+      --line: rgba(0, 255, 106, 0.16);
+      --green: #00ff6a;
+      --green-dim: #29c465;
+      --text: #d7ffe6;
+      --muted: #6fa886;
+      --red: #ff3b5c;
+      --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+    }
+    * { box-sizing: border-box; }
     body {
-      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
-      max-width: 620px; margin: 60px auto; padding: 0 24px; color: #1c1c1e;
+      font: 15px/1.65 var(--mono);
+      max-width: 660px; margin: 0 auto; padding: 64px 24px 40px;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(90% 50% at 50% -5%, rgba(0, 255, 106, 0.10), transparent 60%),
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 255, 106, 0.012) 3px 6px),
+        linear-gradient(180deg, #081008 0%, var(--bg) 100%);
+      background-attachment: fixed;
     }
-    h1 { font-size: 26px; margin-bottom: 4px; }
-    .sub { color: #6b7280; margin-bottom: 28px; }
+    h1 {
+      font-size: 26px; margin: 0 0 4px; letter-spacing: 2px;
+      color: var(--green); text-shadow: 0 0 12px rgba(0, 255, 106, 0.5);
+    }
+    h1::after { content: "_"; animation: blink 1.2s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .sub { color: var(--muted); margin-bottom: 30px; font-size: 13.5px; }
     .card {
-      border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin: 16px 0;
-      background: #fafafa;
+      border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; margin: 18px 0;
+      background: var(--panel);
+      box-shadow: 0 0 24px rgba(0, 255, 106, 0.05), inset 0 1px 0 rgba(0, 255, 106, 0.06);
+      backdrop-filter: blur(6px);
     }
-    progress { width: 100%; height: 10px; }
-    #status { font-weight: 600; }
-    .ok { color: #16803d; }
-    .err { color: #c42032; }
+    progress {
+      width: 100%; height: 8px; margin-top: 12px;
+      -webkit-appearance: none; appearance: none;
+      border: 1px solid var(--line); border-radius: 4px; background: #0b160f;
+    }
+    progress::-webkit-progress-bar { background: #0b160f; border-radius: 4px; }
+    progress::-webkit-progress-value {
+      background: linear-gradient(90deg, var(--green-dim), var(--green));
+      border-radius: 4px; box-shadow: 0 0 10px rgba(0, 255, 106, 0.6);
+    }
+    #status { font-weight: 700; letter-spacing: 0.3px; }
+    #status::before { content: "> "; color: var(--green-dim); }
+    .ok { color: var(--green); text-shadow: 0 0 8px rgba(0, 255, 106, 0.45); }
+    .err { color: var(--red); text-shadow: 0 0 8px rgba(255, 59, 92, 0.4); }
     button {
-      background: #c42032; color: #fff; border: 0; border-radius: 8px;
-      padding: 10px 22px; font-size: 15px; cursor: pointer;
+      background: transparent; color: var(--green);
+      border: 1px solid var(--green-dim); border-radius: 8px;
+      padding: 10px 24px; font: 700 14px var(--mono); letter-spacing: 0.5px; cursor: pointer;
+      box-shadow: 0 0 12px rgba(0, 255, 106, 0.18), inset 0 0 8px rgba(0, 255, 106, 0.06);
+      transition: .15s;
     }
-    button:disabled { background: #d1d5db; cursor: default; }
-    .detail { color: #6b7280; font-size: 13px; margin-top: 8px; }
+    button:hover:not(:disabled) {
+      background: rgba(0, 255, 106, 0.1);
+      box-shadow: 0 0 18px rgba(0, 255, 106, 0.4);
+    }
+    button:disabled { color: #3d5a48; border-color: #1c2f22; box-shadow: none; cursor: default; }
+    b { color: var(--green); font-weight: 700; letter-spacing: 0.4px; }
+    .detail { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    a { color: var(--green); }
   </style>
 </head>
 <body>
-  <h1>Sero — Local AI Image Detector</h1>
+  <h1>SERO // LOCAL AI IMAGE DETECTOR</h1>
   <div class="sub">One-time setup: verify or download the detector model weights.
   After this, Sero never touches the network — all analysis runs on your device.</div>
 
@@ -35,11 +80,11 @@
     <div id="status">Checking model availability…</div>
     <progress id="bar" max="100" value="0" style="display:none"></progress>
     <div class="detail" id="detail"></div>
-    <p><button id="go" style="display:none">Download &amp; verify weights</button></p>
+    <p><button id="go" style="display:none">DOWNLOAD &amp; VERIFY WEIGHTS</button></p>
   </div>
 
   <div class="card">
-    <b>How it works</b>
+    <b>HOW IT WORKS</b>
     <div class="detail">
       Sero runs ONNX image classifiers inside your browser (WebGPU when available,
       WebAssembly otherwise) plus a metadata provenance scan (C2PA / XMP / generator
