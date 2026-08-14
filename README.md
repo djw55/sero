@@ -17,7 +17,7 @@ Sero is a Manifest V3 Chrome extension that detects AI-generated images **entire
 | Inference | offscreen document | ONNX image classifier(s) via onnxruntime-web (WASM SIMD, threaded); calibrated ensemble of logits |
 | Verdict | content script | Badge + optional blur; confidence = calibrated P(AI-generated) |
 
-The classifier ensemble and its calibration were selected on a 4,800-image local benchmark (OpenFake test splits incl. in-the-wild Reddit images, Midjourney MJHQ-30K, DiffusionDB, COCO, Food101) with web-realistic degradations (downsizing, JPEG/WebP recompression). Calibration maps the accuracy-optimal operating point exactly to the 65% displayed-confidence threshold.
+The classifier ensemble (two models: a SigLIP2 and a ConvNeXtV2 detector, both permissively licensed — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) and its calibration were chosen on a 4,800-image local benchmark (OpenFake test splits incl. in-the-wild Reddit images, Midjourney MJHQ-30K, DiffusionDB, COCO, Food101) with web-realistic degradations (downsizing, JPEG/WebP recompression). The benchmark uses a three-way split: 50% fits the calibration, 25% ranks the candidate ensembles, and the winner is reported on the untouched remaining 25% — **85.6% balanced accuracy at the 0.65 threshold** (TPR 0.866 / TNR 0.845, AUC 0.922). Calibration maps the accuracy-optimal operating point exactly to the 65% displayed-confidence threshold. Run `bench/analyze.py` to reproduce.
 
 ## Build from source
 
@@ -60,7 +60,8 @@ Optional: enable "Allow access to file URLs" in the extension details if you wan
 
 - Confidence displayed is calibrated **P(AI-generated)**; an image counts as "AI" when `confidence ≥ 0.65` (the popup slider changes only the UI flagging, not the reported score).
 - Machine-readable results per image: `img.dataset.seroAiProb` (0–1 string), `img.dataset.seroVerdict` (`ai`/`real`).
-- Everything after the initial weight download is offline; the extension performs no other network requests.
+- After the initial weight download the extension contacts no servers of its own — no cloud APIs, no telemetry. To analyze a page it re-fetches each image once from its original host (cookie-less, via the service worker); image bytes never go anywhere else.
+- Known coverage limit: images that require cookies/authentication to fetch fall back to canvas pixel extraction, which only works when the image is same-origin or CORS-readable; otherwise the image is marked `data-sero-error` rather than misclassified.
 
 ## Repository layout
 
@@ -78,6 +79,12 @@ tools/              Python ONNX export scripts (reproducibility)
 bench/              local benchmark harness (fetch data, evaluate, calibrate)
 ```
 
+## Testing
+
+`npm test` runs the Puppeteer end-to-end test: it loads the unpacked extension in Chrome for Testing (auto-discovered from the puppeteer cache, or set `CHROME_PATH`), serves a local page, and verifies cold analysis, warm-cache re-analysis, and re-analysis after dynamic `src` swaps.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Redistributed model weights and the bundled
+onnxruntime-web runtime are covered by their own permissive licenses — see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

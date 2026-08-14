@@ -1,227 +1,76 @@
-[
-  {
-    "name": "ateeqq-siglip2+haywoodsloan-swinv2+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 3.234,
-    "eval_ba@0.65": 0.8937,
-    "tpr": 0.8346,
-    "tnr": 0.9529,
-    "auc": 0.9537
-  },
-  {
-    "name": "ateeqq-siglip2+haywoodsloan-swinv2",
-    "a": 1.0,
-    "b": 4.274,
-    "eval_ba@0.65": 0.8738,
-    "tpr": 0.8078,
-    "tnr": 0.9398,
-    "auc": 0.9377
-  },
-  {
-    "name": "haywoodsloan-swinv2+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 1.551,
-    "eval_ba@0.65": 0.8712,
-    "tpr": 0.8125,
-    "tnr": 0.9299,
-    "auc": 0.9422
-  },
-  {
-    "name": "ateeqq-siglip2+haywoodsloan-swinv2+nyuad-vit",
-    "a": 1.0,
-    "b": 3.853,
-    "eval_ba@0.65": 0.8682,
-    "tpr": 0.8426,
-    "tnr": 0.8938,
-    "auc": 0.9314
-  },
-  {
-    "name": "ateeqq-siglip2+haywoodsloan-swinv2+organika-swin",
-    "a": 1.0,
-    "b": 2.261,
-    "eval_ba@0.65": 0.8573,
-    "tpr": 0.7595,
-    "tnr": 0.9551,
-    "auc": 0.9219
-  },
-  {
+{
+  "select_ranking": [
+    {
+      "name": "ateeqq-siglip2+xrayon-convnextv2",
+      "a": 1.0,
+      "b": 4.676,
+      "ba@0.65": 0.8475,
+      "tpr": 0.862,
+      "tnr": 0.833,
+      "auc": 0.9245
+    },
+    {
+      "name": "ateeqq-siglip2+xrayon-convnextv2+nyuad-vit",
+      "a": 1.0,
+      "b": 2.217,
+      "ba@0.65": 0.8414,
+      "tpr": 0.7442,
+      "tnr": 0.9385,
+      "auc": 0.9139
+    },
+    {
+      "name": "xrayon-convnextv2",
+      "a": 1.0,
+      "b": -0.46,
+      "ba@0.65": 0.8129,
+      "tpr": 0.751,
+      "tnr": 0.8747,
+      "auc": 0.893
+    },
+    {
+      "name": "ateeqq-siglip2",
+      "a": 1.0,
+      "b": 6.041,
+      "ba@0.65": 0.7928,
+      "tpr": 0.6604,
+      "tnr": 0.9253,
+      "auc": 0.867
+    },
+    {
+      "name": "ateeqq-siglip2+nyuad-vit",
+      "a": 1.0,
+      "b": 2.875,
+      "ba@0.65": 0.7906,
+      "tpr": 0.7131,
+      "tnr": 0.8681,
+      "auc": 0.8748
+    },
+    {
+      "name": "xrayon-convnextv2+nyuad-vit",
+      "a": 1.0,
+      "b": 2.454,
+      "ba@0.65": 0.7589,
+      "tpr": 0.8254,
+      "tnr": 0.6923,
+      "auc": 0.817
+    },
+    {
+      "name": "nyuad-vit",
+      "a": 1.0,
+      "b": -1.689,
+      "ba@0.65": 0.6507,
+      "tpr": 0.4398,
+      "tnr": 0.8615,
+      "auc": 0.6558
+    }
+  ],
+  "holdout_winner": {
     "name": "ateeqq-siglip2+xrayon-convnextv2",
     "a": 1.0,
     "b": 4.676,
-    "eval_ba@0.65": 0.8515,
-    "tpr": 0.864,
-    "tnr": 0.839,
-    "auc": 0.923
-  },
-  {
-    "name": "haywoodsloan-swinv2+nyuad-vit+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 1.69,
-    "eval_ba@0.65": 0.8438,
-    "tpr": 0.7709,
-    "tnr": 0.9168,
-    "auc": 0.9146
-  },
-  {
-    "name": "haywoodsloan-swinv2+organika-swin+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 0.934,
-    "eval_ba@0.65": 0.8422,
-    "tpr": 0.7468,
-    "tnr": 0.9376,
-    "auc": 0.9136
-  },
-  {
-    "name": "haywoodsloan-swinv2",
-    "a": 1.0,
-    "b": 4.022,
-    "eval_ba@0.65": 0.8398,
-    "tpr": 0.7957,
-    "tnr": 0.8839,
-    "auc": 0.9162
-  },
-  {
-    "name": "ateeqq-siglip2+organika-swin+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 2.568,
-    "eval_ba@0.65": 0.8335,
-    "tpr": 0.793,
-    "tnr": 0.874,
-    "auc": 0.9059
-  },
-  {
-    "name": "ateeqq-siglip2+nyuad-vit+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 2.217,
-    "eval_ba@0.65": 0.8281,
-    "tpr": 0.7307,
-    "tnr": 0.9255,
-    "auc": 0.9061
-  },
-  {
-    "name": "xrayon-convnextv2",
-    "a": 1.0,
-    "b": -0.46,
-    "eval_ba@0.65": 0.8191,
-    "tpr": 0.7575,
-    "tnr": 0.8806,
-    "auc": 0.8974
-  },
-  {
-    "name": "haywoodsloan-swinv2+organika-swin",
-    "a": 1.0,
-    "b": 1.971,
-    "eval_ba@0.65": 0.8155,
-    "tpr": 0.7602,
-    "tnr": 0.8708,
-    "auc": 0.8878
-  },
-  {
-    "name": "haywoodsloan-swinv2+nyuad-vit",
-    "a": 1.0,
-    "b": 1.752,
-    "eval_ba@0.65": 0.8061,
-    "tpr": 0.7415,
-    "tnr": 0.8708,
-    "auc": 0.88
-  },
-  {
-    "name": "ateeqq-siglip2+organika-swin",
-    "a": 1.0,
-    "b": 3.081,
-    "eval_ba@0.65": 0.8046,
-    "tpr": 0.7428,
-    "tnr": 0.8664,
-    "auc": 0.8752
-  },
-  {
-    "name": "haywoodsloan-swinv2+nyuad-vit+organika-swin",
-    "a": 1.0,
-    "b": 2.107,
-    "eval_ba@0.65": 0.8046,
-    "tpr": 0.7549,
-    "tnr": 0.8543,
-    "auc": 0.8815
-  },
-  {
-    "name": "ateeqq-siglip2+nyuad-vit+organika-swin",
-    "a": 1.0,
-    "b": 2.991,
-    "eval_ba@0.65": 0.7972,
-    "tpr": 0.7455,
-    "tnr": 0.8488,
-    "auc": 0.8771
-  },
-  {
-    "name": "ateeqq-siglip2",
-    "a": 1.0,
-    "b": 6.041,
-    "eval_ba@0.65": 0.7878,
-    "tpr": 0.6457,
-    "tnr": 0.9299,
-    "auc": 0.8578
-  },
-  {
-    "name": "ateeqq-siglip2+nyuad-vit",
-    "a": 1.0,
-    "b": 2.875,
-    "eval_ba@0.65": 0.7805,
-    "tpr": 0.6946,
-    "tnr": 0.8664,
-    "auc": 0.8612
-  },
-  {
-    "name": "organika-swin+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 0.869,
-    "eval_ba@0.65": 0.7656,
-    "tpr": 0.6932,
-    "tnr": 0.8379,
-    "auc": 0.8457
-  },
-  {
-    "name": "nyuad-vit+organika-swin+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 2.297,
-    "eval_ba@0.65": 0.7621,
-    "tpr": 0.7629,
-    "tnr": 0.7612,
-    "auc": 0.8421
-  },
-  {
-    "name": "nyuad-vit+xrayon-convnextv2",
-    "a": 1.0,
-    "b": 2.454,
-    "eval_ba@0.65": 0.7545,
-    "tpr": 0.8212,
-    "tnr": 0.6878,
-    "auc": 0.8106
-  },
-  {
-    "name": "nyuad-vit+organika-swin",
-    "a": 1.0,
-    "b": 1.844,
-    "eval_ba@0.65": 0.7122,
-    "tpr": 0.649,
-    "tnr": 0.7755,
-    "auc": 0.7813
-  },
-  {
-    "name": "organika-swin",
-    "a": 1.0,
-    "b": 2.557,
-    "eval_ba@0.65": 0.7115,
-    "tpr": 0.6946,
-    "tnr": 0.7284,
-    "auc": 0.7675
-  },
-  {
-    "name": "nyuad-vit",
-    "a": 1.0,
-    "b": -1.689,
-    "eval_ba@0.65": 0.6373,
-    "tpr": 0.428,
-    "tnr": 0.8467,
-    "auc": 0.6405
+    "ba@0.65": 0.8555,
+    "tpr": 0.866,
+    "tnr": 0.845,
+    "auc": 0.9217
   }
-]
+}

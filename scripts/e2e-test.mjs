@@ -25,7 +25,8 @@ const CHROME = process.env.CHROME_PATH || findCFT() || 'C:/Program Files/Google/
 const MIME = { '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 const server = createServer((req, res) => {
-  const file = join(testDir, req.url === '/' ? 'page.html' : req.url.slice(1));
+  const path = new URL(req.url, 'http://x').pathname;
+  const file = join(testDir, path === '/' ? 'page.html' : path.slice(1));
   if (!existsSync(file)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' });
   res.end(readFileSync(file));
@@ -73,6 +74,29 @@ try {
     { timeout: 60000, polling: 200 }
   );
   console.log(`warm re-analysis in ${((Date.now() - t1) / 1000).toFixed(1)}s`);
+
+  // dynamically replaced images must lose their stale verdict and re-analyze;
+  // img2 is the AI test image, so both swapped elements must flip to 'ai'
+  const t2 = Date.now();
+  await page.evaluate(() => {
+    document.getElementById('img1').src = 'img2.png';            // cached result path
+    document.getElementById('img3').src = 'img2.png?v=swap';     // fresh fetch path
+  });
+  try {
+    await page.waitForFunction(
+      () => ['img1', 'img3'].every((id) => document.getElementById(id).dataset.seroVerdict === 'ai'),
+      { timeout: 60000, polling: 500 }
+    );
+  } catch (e) {
+    console.error('swap state at timeout:', await page.evaluate(() =>
+      ['img1', 'img3'].map((id) => {
+        const i = document.getElementById(id);
+        return { id, src: i.currentSrc, verdict: i.dataset.seroVerdict, prob: i.dataset.seroAiProb, err: i.dataset.seroError };
+      })
+    ));
+    throw e;
+  }
+  console.log(`src-swap re-analysis in ${((Date.now() - t2) / 1000).toFixed(1)}s`);
   console.log('E2E OK');
 } finally {
   await browser.close();

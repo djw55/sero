@@ -72,14 +72,40 @@ function offscreenCall(msg, timeoutMs = 60000) {
 }
 
 // ---------- image fetching (SW has host permissions; offscreen is COEP-isolated) ----------
+const MAX_IMAGE_BYTES = 40 * 1024 * 1024;
+// base64 encodes 3 bytes per 4 chars; anything longer cannot be a legal image under the cap
+const MAX_DATAURL_CHARS = Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 256;
+
 async function fetchAsDataUrl(url) {
-  if (url.startsWith('data:')) return url;
+  if (url.startsWith('data:')) {
+    if (url.length > MAX_DATAURL_CHARS) throw new Error('image too large');
+    return url;
+  }
   const resp = await fetch(url, { credentials: 'omit' });
   if (!resp.ok) throw new Error(`image fetch ${resp.status}`);
-  const buf = await resp.arrayBuffer();
-  if (buf.byteLength > 40 * 1024 * 1024) throw new Error('image too large');
+  const declared = Number(resp.headers.get('content-length'));
+  if (declared > MAX_IMAGE_BYTES) {
+    resp.body?.cancel().catch(() => {});
+    throw new Error('image too large');
+  }
+  // Stream with a running cap so a lying/chunked response can't force a huge buffer.
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_IMAGE_BYTES) {
+      reader.cancel().catch(() => {});
+      throw new Error('image too large');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
   const mime = (resp.headers.get('content-type') || 'application/octet-stream').split(';')[0];
-  const bytes = new Uint8Array(buf);
   let bin = '';
   const CHUNK = 0x8000;
   for (let i = 0; i < bytes.length; i += CHUNK) {
@@ -122,6 +148,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (hit) { sendResponse({ ...hit, cached: true }); return false; }
     (async () => {
       try {
+        if (msg.dataUrl && msg.dataUrl.length > MAX_DATAURL_CHARS) throw new Error('image too large');
         const dataUrl = msg.dataUrl || await fetchAsDataUrl(msg.url);
         await ensureOffscreen();
         const resp = await offscreenCall({ t: 'analyze', dataUrl, key });

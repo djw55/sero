@@ -136,31 +136,44 @@
     else setTimeout(repositionAll, 100); // rAF is throttled in hidden tabs
   }
 
+  // Idempotent: safe to call again after a threshold/mode/badge setting change.
   function renderResult(img, entry) {
     const { prob } = entry;                    // prob = P(AI-generated)
     const isAI = prob >= state.settings.threshold;
-    state.pageStats.analyzed++;
-    if (isAI) state.pageStats.flagged++;
-    reportStats();
 
     // machine-readable output on the element itself
     img.dataset.seroAiProb = prob.toFixed(4);
     img.dataset.seroVerdict = isAI ? 'ai' : 'real';
 
     const badge = ensureBadge(img, entry);
-    badge.classList.remove('sero-pending');
+    badge.classList.remove('sero-pending', 'sero-ai', 'sero-real');
+    badge.style.display = '';
     if (isAI) {
       badge.classList.add('sero-ai');
       badge.textContent = `AI ${fmtPct(prob)}`;
       badge.title = `Sero: likely AI-generated (confidence ${fmtPct(prob)}). Click to toggle blur.`;
-      if (state.settings.mode === 'badge+blur') img.classList.add('sero-blurred');
+      const blur = state.settings.mode === 'badge+blur' && !img.classList.contains('sero-revealed');
+      img.classList.toggle('sero-blurred', blur);
     } else {
       badge.classList.add('sero-real');
       badge.textContent = `Real ${fmtPct(1 - prob)}`;
       badge.title = `Sero: likely real (AI confidence ${fmtPct(prob)}).`;
+      img.classList.remove('sero-blurred', 'sero-revealed');
+      badge.classList.remove('sero-badge-revealed');
       if (!state.settings.showRealBadges) badge.style.display = 'none';
     }
     positionBadge(img, badge);
+  }
+
+  function recomputeStats() {
+    let analyzed = 0, flagged = 0;
+    for (const entry of state.tracked.values()) {
+      if (entry.status !== 'done') continue;
+      analyzed++;
+      if (entry.prob >= state.settings.threshold) flagged++;
+    }
+    state.pageStats = { analyzed, flagged };
+    reportStats();
   }
 
   // ---------- analysis pipeline ----------
@@ -192,11 +205,14 @@
     }
     ensureBadge(img, entry);
     const resp = await analyzeRequest(payload);
+    // the element may have been reset (src swap) while we were waiting
+    if (state.tracked.get(img) !== entry) return;
     if (!img.isConnected) { entry.badge?.remove(); state.tracked.delete(img); return; }
     if (resp && resp.ok && typeof resp.prob === 'number') {
       entry.status = 'done';
       entry.prob = resp.prob;
       renderResult(img, entry);
+      recomputeStats();
     } else {
       // one canvas-based retry for fetch failures on http(s) images
       if (!payload.dataUrl && !entry.retried) {
@@ -204,10 +220,12 @@
         const dataUrl = extractDataUrl(img);
         if (dataUrl) {
           const r2 = await analyzeRequest({ dataUrl, key: src, pageUrl: location.href });
+          if (state.tracked.get(img) !== entry) return;
           if (r2 && r2.ok && typeof r2.prob === 'number') {
             entry.status = 'done';
             entry.prob = r2.prob;
             renderResult(img, entry);
+            recomputeStats();
             return;
           }
         }
@@ -216,6 +234,27 @@
       img.dataset.seroError = (resp && resp.error) || 'analysis failed';
       if (entry.badge) { entry.badge.remove(); entry.badge = null; }
     }
+  }
+
+  // Fully reset an element whose displayed source no longer matches what was
+  // analyzed, then track it again from scratch.
+  function resetAndRetrack(img) {
+    const entry = state.tracked.get(img);
+    if (entry) {
+      entry.badge?.remove();
+      delete img.dataset.seroAiProb;
+      delete img.dataset.seroVerdict;
+      delete img.dataset.seroError;
+      img.classList.remove('sero-blurred', 'sero-revealed');
+      state.tracked.delete(img);
+    }
+    track(img);
+    recomputeStats();
+  }
+
+  function srcChanged(img) {
+    const entry = state.tracked.get(img);
+    return !!(entry && entry.analyzedSrc && entry.analyzedSrc !== img.currentSrc);
   }
 
   function maybeQueue(img) {
@@ -260,15 +299,10 @@
       }
       if (m.type === 'attributes' && m.target instanceof HTMLImageElement) {
         const img = m.target;
-        const entry = state.tracked.get(img);
-        if (entry && entry.status === 'done' && entry.analyzedSrc && entry.analyzedSrc !== img.currentSrc) {
-          if (entry.badge) entry.badge.remove();
-          delete img.dataset.seroAiProb;
-          delete img.dataset.seroVerdict;
-          img.classList.remove('sero-blurred', 'sero-revealed');
-          state.tracked.delete(img);
-          track(img);
-        }
+        // currentSrc is updated by a queued microtask after src/srcset changes,
+        // so compare on a fresh task, and again on load for network-fetched swaps
+        setTimeout(() => { if (srcChanged(img)) resetAndRetrack(img); }, 0);
+        img.addEventListener('load', () => { if (srcChanged(img)) resetAndRetrack(img); }, { once: true });
       }
     }
     scheduleReposition();
@@ -288,8 +322,14 @@
   // ---------- settings ----------
   function applySettings(s) {
     Object.assign(state.settings, s || {});
-    if (!state.settings.enabled) teardown();
-    else if (state.booted) scanAll();
+    if (!state.settings.enabled) { teardown(); recomputeStats(); return; }
+    if (!state.booted) return;
+    // re-render completed results so threshold/blur/badge changes take effect
+    for (const [img, entry] of state.tracked) {
+      if (entry.status === 'done' && img.isConnected) renderResult(img, entry);
+    }
+    recomputeStats();
+    scanAll();
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -310,10 +350,12 @@
   setInterval(() => {
     if (!state.settings.enabled || !state.booted) return;
     for (const img of document.images) {
-      if (!state.tracked.has(img)) track(img);
-      else {
-        const entry = state.tracked.get(img);
-        if (entry && entry.status === 'waiting') maybeQueue(img);
+      if (!state.tracked.has(img)) { track(img); continue; }
+      const entry = state.tracked.get(img);
+      if (entry.status === 'waiting') maybeQueue(img);
+      // safety net: completed entries whose displayed source has since changed
+      else if ((entry.status === 'done' || entry.status === 'error') && srcChanged(img)) {
+        resetAndRetrack(img);
       }
     }
   }, 2000);
