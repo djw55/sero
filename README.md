@@ -17,7 +17,11 @@ Sero is a Manifest V3 Chrome extension that detects AI-generated images **entire
 | Inference | offscreen document | ONNX image classifier(s) via onnxruntime-web (WASM SIMD, threaded); calibrated ensemble of logits |
 | Verdict | content script | Badge + optional blur; confidence = calibrated P(AI-generated) |
 
-The classifier ensemble (two models: a SigLIP2 and a ConvNeXtV2 detector, both permissively licensed — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) and its calibration were chosen on a 4,800-image local benchmark (OpenFake test splits incl. in-the-wild Reddit images, Midjourney MJHQ-30K, DiffusionDB, COCO, Food101) with web-realistic degradations (downsizing, JPEG/WebP recompression). The benchmark uses a three-way split: 50% fits the calibration, 25% ranks the candidate ensembles, and the winner is reported on the untouched remaining 25% — **85.6% balanced accuracy at the 0.65 threshold** (TPR 0.866 / TNR 0.845, AUC 0.922). Calibration maps the accuracy-optimal operating point exactly to the 65% displayed-confidence threshold. Run `bench/analyze.py` to reproduce.
+The classifier ensemble (two models: a SigLIP2 and a ConvNeXtV2 detector, both permissively licensed — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) and its calibration were chosen on a 4,800-image local benchmark (OpenFake test splits incl. in-the-wild Reddit images, Midjourney MJHQ-30K, DiffusionDB, COCO, Food101) with web-realistic degradations (downsizing, JPEG/WebP recompression). The benchmark uses a three-way split: 50% fits the calibration, 25% ranks the candidate ensembles, and the winner is reported on the untouched remaining 25% — **85.6% balanced accuracy at the 0.65 threshold** (TPR 0.866 / TNR 0.845, AUC 0.922). Calibration maps the accuracy-optimal operating point exactly to the 65% displayed-confidence threshold. To reproduce, run the analysis with the candidate pool named explicitly (without arguments it consumes every local `bench/preds_*.csv`, so stale experimental prediction files could change the result):
+
+```bash
+.venv/Scripts/python bench/analyze.py ateeqq-siglip2 xrayon-convnextv2 nyuad-vit
+```
 
 ## Build from source
 
