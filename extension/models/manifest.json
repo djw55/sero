@@ -1,0 +1,182 @@
+{
+  "combine": "mean-logit",
+  "models": [
+    {
+      "key": "ateeqq-siglip2",
+      "source": "Ateeqq/ai-vs-human-image-detector",
+      "file": "models/ateeqq-siglip2/model.int8.onnx",
+      "variant": "int8",
+      "url": "https://github.com/djw55/sero/releases/download/models-v1/ateeqq-siglip2.int8.onnx",
+      "sha256": "292c152962e225fcd24b8d4e9da8e573d9091d903711e0910a185436b664b42c",
+      "sizeMB": 86.6,
+      "weight": 1,
+      "calib": {
+        "a": 1,
+        "b": 3.234
+      },
+      "disabled": false,
+      "inputName": "pixel_values",
+      "width": 224,
+      "height": 224,
+      "resizeMode": "squash",
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "id2label": {
+        "0": "ai",
+        "1": "hum"
+      },
+      "aiIndex": 0
+    },
+    {
+      "key": "organika-swin",
+      "source": "Organika/sdxl-detector",
+      "file": "models/organika-swin/model.int8.onnx",
+      "variant": "int8",
+      "url": null,
+      "sha256": "88ab1ffdd650fd1fa5a4fc4564817e37fa0ebdb57d8f7f11cb72654e40475164",
+      "sizeMB": 95.3,
+      "weight": 1,
+      "calib": {
+        "a": 1,
+        "b": 0
+      },
+      "disabled": true,
+      "inputName": "pixel_values",
+      "width": 224,
+      "height": 224,
+      "resizeMode": "squash",
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "id2label": {
+        "0": "artificial",
+        "1": "human"
+      },
+      "aiIndex": 0
+    },
+    {
+      "key": "nyuad-vit",
+      "source": "NYUAD-ComNets/NYUAD_AI-generated_images_detector",
+      "file": "models/nyuad-vit/model.int8.onnx",
+      "variant": "int8",
+      "url": null,
+      "sha256": "0fd7a08300f13a4b654dd5a9825a8eacc81a804999b0a73428e52162ec372463",
+      "sizeMB": 87,
+      "weight": 1,
+      "calib": {
+        "a": 1,
+        "b": 0
+      },
+      "disabled": true,
+      "inputName": "pixel_values",
+      "width": 224,
+      "height": 224,
+      "resizeMode": "squash",
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "id2label": {
+        "0": "dalle",
+        "1": "real",
+        "2": "sd"
+      },
+      "realIndex": 1
+    },
+    {
+      "key": "haywoodsloan-swinv2",
+      "source": "haywoodsloan/ai-image-detector-dev-deploy",
+      "file": "models/haywoodsloan-swinv2/model.int8.onnx",
+      "variant": "int8",
+      "url": "https://github.com/djw55/sero/releases/download/models-v1/haywoodsloan-swinv2.int8.onnx",
+      "sha256": "172c06de7d2bb5c2daf94db4c1eb1c11df7d4604fa0e12c75a697da5b4eac4f6",
+      "sizeMB": 199.3,
+      "weight": 1,
+      "calib": {
+        "a": 1,
+        "b": 3.234
+      },
+      "disabled": false,
+      "inputName": "pixel_values",
+      "width": 256,
+      "height": 256,
+      "resizeMode": "squash",
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "id2label": {
+        "0": "artificial",
+        "1": "real"
+      },
+      "aiIndex": 0
+    },
+    {
+      "key": "xrayon-convnextv2",
+      "source": "xRayon/convnext-ai-images-detector",
+      "file": "models/xrayon-convnextv2/model.int8.onnx",
+      "variant": "int8",
+      "url": "https://github.com/djw55/sero/releases/download/models-v1/xrayon-convnextv2.int8.onnx",
+      "sha256": "83826851656199c9a38ad8619ddad74d9f4ece9b272bb2a8d1cfd0a84b5ab679",
+      "sizeMB": 89.1,
+      "weight": 1,
+      "calib": {
+        "a": 1,
+        "b": 3.234
+      },
+      "disabled": false,
+      "inputName": "pixel_values",
+      "width": 256,
+      "height": 256,
+      "resizeMode": "shortest_edge_center_crop",
+      "shortestEdge": 288,
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "id2label": {
+        "0": "real",
+        "1": "fake"
+      },
+      "aiIndex": 1
+    }
+  ]
+}

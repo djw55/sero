@@ -1,0 +1,17 @@
+{
+  "name": "sero-ai-image-detector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that detects AI-generated images fully on-device (WebGPU/WASM).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/vendor-ort.mjs",
+    "fetch-models": "node scripts/fetch-models.mjs",
+    "stage-models": "node scripts/stage-models.mjs"
+  },
+  "devDependencies": {
+    "onnxruntime-web": "1.22.0",
+    "puppeteer-core": "^25.6.0"
+  }
+}

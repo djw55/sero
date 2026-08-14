@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Sero — Setup</title>
+  <style>
+    body {
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      max-width: 620px; margin: 60px auto; padding: 0 24px; color: #1c1c1e;
+    }
+    h1 { font-size: 26px; margin-bottom: 4px; }
+    .sub { color: #6b7280; margin-bottom: 28px; }
+    .card {
+      border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin: 16px 0;
+      background: #fafafa;
+    }
+    progress { width: 100%; height: 10px; }
+    #status { font-weight: 600; }
+    .ok { color: #16803d; }
+    .err { color: #c42032; }
+    button {
+      background: #c42032; color: #fff; border: 0; border-radius: 8px;
+      padding: 10px 22px; font-size: 15px; cursor: pointer;
+    }
+    button:disabled { background: #d1d5db; cursor: default; }
+    .detail { color: #6b7280; font-size: 13px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Sero — Local AI Image Detector</h1>
+  <div class="sub">One-time setup: verify or download the detector model weights.
+  After this, Sero never touches the network — all analysis runs on your device.</div>
+
+  <div class="card">
+    <div id="status">Checking model availability…</div>
+    <progress id="bar" max="100" value="0" style="display:none"></progress>
+    <div class="detail" id="detail"></div>
+    <p><button id="go" style="display:none">Download &amp; verify weights</button></p>
+  </div>
+
+  <div class="card">
+    <b>How it works</b>
+    <div class="detail">
+      Sero runs ONNX image classifiers inside your browser (WebGPU when available,
+      WebAssembly otherwise) plus a metadata provenance scan (C2PA / XMP / generator
+      tags). Images are never uploaded anywhere.
+    </div>
+  </div>
+
+  <script src="setup.js"></script>
+</body>
+</html>

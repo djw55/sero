@@ -1,0 +1,331 @@
+// Sero — Local AI Image Detector
+// Content script: discovers images, requests on-device analysis, renders badges/blur.
+// Analyzes every eligible image on the page (viewport-first priority) so results
+// don't depend on tab visibility or scrolling.
+(() => {
+  'use strict';
+
+  const MIN_DIM_DEFAULT = 64; // skip icons/spacers
+  const state = {
+    settings: {
+      enabled: true,
+      mode: 'badge+blur',      // 'badge' | 'badge+blur'
+      threshold: 0.65,          // AI confidence at/above which an image is flagged
+      showRealBadges: true,     // show badge on images judged real too
+      minSize: MIN_DIM_DEFAULT
+    },
+    // img element -> { status: 'waiting'|'queued'|'pending'|'done'|'error', prob, badge }
+    tracked: new Map(),
+    inFlight: 0,
+    booted: false,
+    pageStats: { analyzed: 0, flagged: 0 }
+  };
+
+  let overlayRoot = null;
+  function getOverlayRoot() {
+    if (overlayRoot && overlayRoot.isConnected) return overlayRoot;
+    overlayRoot = document.createElement('div');
+    overlayRoot.id = 'sero-overlay-root';
+    overlayRoot.setAttribute('aria-hidden', 'true');
+    document.documentElement.appendChild(overlayRoot);
+    return overlayRoot;
+  }
+
+  // ---------- messaging ----------
+  function analyzeRequest(payload) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ t: 'analyze', ...payload }, (resp) => {
+          if (chrome.runtime.lastError) resolve({ ok: false, error: chrome.runtime.lastError.message });
+          else resolve(resp || { ok: false, error: 'no response' });
+        });
+      } catch (e) {
+        resolve({ ok: false, error: String(e) });
+      }
+    });
+  }
+
+  function reportStats() {
+    try {
+      chrome.runtime.sendMessage({
+        t: 'pageStats',
+        stats: { ...state.pageStats, url: location.href }
+      }, () => void chrome.runtime.lastError);
+    } catch { /* extension reloaded */ }
+  }
+
+  // ---------- image eligibility ----------
+  function eligible(img) {
+    if (!(img instanceof HTMLImageElement)) return false;
+    if (!img.complete || !img.currentSrc) return false;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return false;
+    const m = state.settings.minSize;
+    if (Math.min(w, h) < m) return false;
+    // skip images rendered tiny (icons); images not laid out (r=0) still count
+    const r = img.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && Math.min(r.width, r.height) < 24) return false;
+    return true;
+  }
+
+  // Extract pixels locally for blob:/data:/file: sources the offscreen page can't fetch.
+  function extractDataUrl(img) {
+    try {
+      const MAX = 768;
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, MAX / Math.max(w, h));
+      const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d', { willReadFrequently: false });
+      ctx.drawImage(img, 0, 0, cw, ch);
+      return c.toDataURL('image/png'); // throws if canvas is tainted
+    } catch {
+      return null;
+    }
+  }
+
+  // ---------- badges ----------
+  function fmtPct(x) { return `${Math.round(x * 100)}%`; }
+
+  function ensureBadge(img, entry) {
+    if (entry.badge && entry.badge.isConnected) return entry.badge;
+    const b = document.createElement('div');
+    b.className = 'sero-badge sero-pending';
+    b.textContent = '…';
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      if (img.classList.contains('sero-blurred')) {
+        img.classList.remove('sero-blurred');
+        img.classList.add('sero-revealed');
+        b.classList.add('sero-badge-revealed');
+      } else if (img.classList.contains('sero-revealed')) {
+        img.classList.add('sero-blurred');
+        img.classList.remove('sero-revealed');
+        b.classList.remove('sero-badge-revealed');
+      }
+    }, true);
+    getOverlayRoot().appendChild(b);
+    entry.badge = b;
+    positionBadge(img, b);
+    return b;
+  }
+
+  function positionBadge(img, badge) {
+    const r = img.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) { badge.style.display = 'none'; return; }
+    badge.style.display = '';
+    badge.style.left = `${r.left + window.scrollX + 4}px`;
+    badge.style.top = `${r.top + window.scrollY + 4}px`;
+  }
+
+  let repositionScheduled = false;
+  function repositionAll() {
+    repositionScheduled = false;
+    for (const [img, entry] of state.tracked) {
+      if (entry.badge) {
+        if (!img.isConnected) { entry.badge.remove(); continue; }
+        positionBadge(img, entry.badge);
+      }
+    }
+  }
+  function scheduleReposition() {
+    if (repositionScheduled) return;
+    repositionScheduled = true;
+    if (document.visibilityState === 'visible') requestAnimationFrame(repositionAll);
+    else setTimeout(repositionAll, 100); // rAF is throttled in hidden tabs
+  }
+
+  function renderResult(img, entry) {
+    const { prob } = entry;                    // prob = P(AI-generated)
+    const isAI = prob >= state.settings.threshold;
+    state.pageStats.analyzed++;
+    if (isAI) state.pageStats.flagged++;
+    reportStats();
+
+    // machine-readable output on the element itself
+    img.dataset.seroAiProb = prob.toFixed(4);
+    img.dataset.seroVerdict = isAI ? 'ai' : 'real';
+
+    const badge = ensureBadge(img, entry);
+    badge.classList.remove('sero-pending');
+    if (isAI) {
+      badge.classList.add('sero-ai');
+      badge.textContent = `AI ${fmtPct(prob)}`;
+      badge.title = `Sero: likely AI-generated (confidence ${fmtPct(prob)}). Click to toggle blur.`;
+      if (state.settings.mode === 'badge+blur') img.classList.add('sero-blurred');
+    } else {
+      badge.classList.add('sero-real');
+      badge.textContent = `Real ${fmtPct(1 - prob)}`;
+      badge.title = `Sero: likely real (AI confidence ${fmtPct(prob)}).`;
+      if (!state.settings.showRealBadges) badge.style.display = 'none';
+    }
+    positionBadge(img, badge);
+  }
+
+  // ---------- analysis pipeline ----------
+  const queue = [];
+  const MAX_CONCURRENT = 3;
+
+  function pump() {
+    while (state.inFlight < MAX_CONCURRENT && queue.length) {
+      const img = queue.shift();
+      const entry = state.tracked.get(img);
+      if (!entry || entry.status !== 'queued') continue;
+      entry.status = 'pending';
+      state.inFlight++;
+      processImage(img, entry).finally(() => {
+        state.inFlight--;
+        pump();
+      });
+    }
+  }
+
+  async function processImage(img, entry) {
+    const src = img.currentSrc;
+    entry.analyzedSrc = src;
+    const payload = { url: src, pageUrl: location.href };
+    const scheme = src.split(':', 1)[0].toLowerCase();
+    if (scheme === 'blob' || scheme === 'data' || scheme === 'file' || scheme === 'filesystem') {
+      const dataUrl = extractDataUrl(img);
+      if (dataUrl) { payload.dataUrl = dataUrl; delete payload.url; payload.key = src; }
+    }
+    ensureBadge(img, entry);
+    const resp = await analyzeRequest(payload);
+    if (!img.isConnected) { entry.badge?.remove(); state.tracked.delete(img); return; }
+    if (resp && resp.ok && typeof resp.prob === 'number') {
+      entry.status = 'done';
+      entry.prob = resp.prob;
+      renderResult(img, entry);
+    } else {
+      // one canvas-based retry for fetch failures on http(s) images
+      if (!payload.dataUrl && !entry.retried) {
+        entry.retried = true;
+        const dataUrl = extractDataUrl(img);
+        if (dataUrl) {
+          const r2 = await analyzeRequest({ dataUrl, key: src, pageUrl: location.href });
+          if (r2 && r2.ok && typeof r2.prob === 'number') {
+            entry.status = 'done';
+            entry.prob = r2.prob;
+            renderResult(img, entry);
+            return;
+          }
+        }
+      }
+      entry.status = 'error';
+      img.dataset.seroError = (resp && resp.error) || 'analysis failed';
+      if (entry.badge) { entry.badge.remove(); entry.badge = null; }
+    }
+  }
+
+  function maybeQueue(img) {
+    const entry = state.tracked.get(img);
+    if (!entry || entry.status !== 'waiting') return;
+    if (!eligible(img)) return;
+    entry.status = 'queued';
+    queue.push(img);
+    pump();
+  }
+
+  function track(img) {
+    if (state.tracked.has(img)) return;
+    state.tracked.set(img, { status: 'waiting' });
+    if (img.complete) maybeQueue(img);
+    else {
+      img.addEventListener('load', () => maybeQueue(img), { once: true });
+      img.addEventListener('error', () => { state.tracked.delete(img); }, { once: true });
+    }
+  }
+
+  function scanAll() {
+    // viewport-first priority: sort by distance from current viewport
+    const imgs = [...document.images];
+    const vh = window.innerHeight || 800;
+    imgs.sort((a, b) => {
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const da = (ra.bottom >= 0 && ra.top <= vh) ? 0 : Math.abs(ra.top - vh / 2);
+      const db = (rb.bottom >= 0 && rb.top <= vh) ? 0 : Math.abs(rb.top - vh / 2);
+      return da - db;
+    });
+    for (const img of imgs) track(img);
+  }
+
+  const mo = new MutationObserver((muts) => {
+    for (const m of muts) {
+      for (const n of m.addedNodes) {
+        if (n instanceof HTMLImageElement) track(n);
+        else if (n instanceof Element) {
+          for (const img of n.querySelectorAll('img')) track(img);
+        }
+      }
+      if (m.type === 'attributes' && m.target instanceof HTMLImageElement) {
+        const img = m.target;
+        const entry = state.tracked.get(img);
+        if (entry && entry.status === 'done' && entry.analyzedSrc && entry.analyzedSrc !== img.currentSrc) {
+          if (entry.badge) entry.badge.remove();
+          delete img.dataset.seroAiProb;
+          delete img.dataset.seroVerdict;
+          img.classList.remove('sero-blurred', 'sero-revealed');
+          state.tracked.delete(img);
+          track(img);
+        }
+      }
+    }
+    scheduleReposition();
+  });
+
+  function teardown() {
+    for (const [img, entry] of state.tracked) {
+      entry.badge?.remove();
+      img.classList.remove('sero-blurred', 'sero-revealed');
+      delete img.dataset.seroAiProb;
+      delete img.dataset.seroVerdict;
+    }
+    state.tracked.clear();
+    queue.length = 0;
+  }
+
+  // ---------- settings ----------
+  function applySettings(s) {
+    Object.assign(state.settings, s || {});
+    if (!state.settings.enabled) teardown();
+    else if (state.booted) scanAll();
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.settings) applySettings(changes.settings.newValue);
+  });
+
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg && msg.t === 'getPageStats') {
+      sendResponse({ ...state.pageStats, url: location.href });
+    }
+    return false;
+  });
+
+  window.addEventListener('resize', scheduleReposition, { passive: true });
+  window.addEventListener('scroll', scheduleReposition, { passive: true, capture: true });
+
+  // periodic sweep: catches lazy-loaded/src-swapped images the observers missed
+  setInterval(() => {
+    if (!state.settings.enabled || !state.booted) return;
+    for (const img of document.images) {
+      if (!state.tracked.has(img)) track(img);
+      else {
+        const entry = state.tracked.get(img);
+        if (entry && entry.status === 'waiting') maybeQueue(img);
+      }
+    }
+  }, 2000);
+
+  // ---------- boot ----------
+  chrome.storage.local.get('settings', ({ settings }) => {
+    if (settings) Object.assign(state.settings, settings);
+    state.booted = true;
+    if (!state.settings.enabled) return;
+    scanAll();
+    mo.observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset']
+    });
+  });
+})();
