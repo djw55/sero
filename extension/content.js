@@ -55,9 +55,12 @@
   }
 
   // ---------- image eligibility ----------
+  const SVG_RE = /\.svg([./?#]|$)/i;
+
   function eligible(img) {
     if (!(img instanceof HTMLImageElement)) return false;
     if (!img.complete || !img.currentSrc) return false;
+    if (SVG_RE.test(img.currentSrc)) return false; // vector art is out of the detector's domain
     const w = img.naturalWidth, h = img.naturalHeight;
     if (!w || !h) return false;
     const m = state.settings.minSize;
@@ -92,7 +95,7 @@
     if (entry.badge && entry.badge.isConnected) return entry.badge;
     const b = document.createElement('div');
     b.className = 'sero-badge sero-pending';
-    b.textContent = '…';
+    b.textContent = 'checking…';
     b.addEventListener('click', (ev) => {
       ev.stopPropagation(); ev.preventDefault();
       if (img.classList.contains('sero-blurred')) {
@@ -194,11 +197,32 @@
     }
   }
 
+  // Small thumbnails inflate AI scores (downscale/sharpen artifacts), so analyze
+  // the largest srcset candidate the page offers rather than the rendered source.
+  function bestAnalysisSrc(img) {
+    let bestW = null, bestX = null;
+    for (const cand of (img.srcset || '').split(',')) {
+      const [u, d] = cand.trim().split(/\s+/);
+      if (!u) continue;
+      const m = d && d.match(/^([\d.]+)([wx])$/);
+      const n = m ? parseFloat(m[1]) : 1;
+      const slot = m && m[2] === 'w' ? 'w' : 'x';
+      const best = slot === 'w' ? bestW : bestX;
+      if (!best || n > best.n) {
+        try {
+          const abs = new URL(u, img.baseURI).href;
+          if (slot === 'w') bestW = { n, url: abs }; else bestX = { n, url: abs };
+        } catch { /* malformed candidate */ }
+      }
+    }
+    return (bestW || bestX)?.url || img.currentSrc;
+  }
+
   async function processImage(img, entry) {
     const src = img.currentSrc;
     entry.analyzedSrc = src;
-    const payload = { url: src, pageUrl: location.href };
-    const scheme = src.split(':', 1)[0].toLowerCase();
+    const payload = { url: bestAnalysisSrc(img), pageUrl: location.href };
+    const scheme = payload.url.split(':', 1)[0].toLowerCase();
     if (scheme === 'blob' || scheme === 'data' || scheme === 'file' || scheme === 'filesystem') {
       const dataUrl = extractDataUrl(img);
       if (dataUrl) { payload.dataUrl = dataUrl; delete payload.url; payload.key = src; }
@@ -262,6 +286,7 @@
     if (!entry || entry.status !== 'waiting') return;
     if (!eligible(img)) return;
     entry.status = 'queued';
+    ensureBadge(img, entry); // immediate "checking…" feedback while waiting in queue
     queue.push(img);
     pump();
   }

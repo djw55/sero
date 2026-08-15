@@ -29,6 +29,11 @@
 .sero-badge.sero-pending {
   color: #9fbcaa;
   border-color: rgba(160, 180, 168, 0.25);
+  animation: sero-pending-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sero-pending-pulse {
+  50% { opacity: 0.45; }
 }
 
 .sero-badge.sero-ai {
