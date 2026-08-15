@@ -53,7 +53,7 @@ async function createSession(buf, spec) {
 async function init(onProgress) {
   const t0 = performance.now();
   ort.env.wasm.wasmPaths = chrome.runtime.getURL('vendor/ort/');
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 1) : 1;
   Engine.manifest = await loadManifest();
 
   const models = [];
@@ -94,10 +94,15 @@ async function runModel(m, bitmap) {
   const tensor = new ort.Tensor('float32', data, [1, 3, spec.height, spec.width]);
   const out = await m.session.run({ [spec.inputName || 'pixel_values']: tensor });
   const logits = out[Object.keys(out)[0]].data;
-  const probs = softmax(Array.from(logits));
-  let pAI = (spec.aiIndex != null)
-    ? probs[spec.aiIndex]
-    : 1 - probs[spec.realIndex ?? 1]; // multi-class: everything except "real" is AI
+  let pAI;
+  if (spec.output === 'single-logit') {
+    pAI = sigmoid(Number(logits[0])); // one raw logit, positive = AI
+  } else {
+    const probs = softmax(Array.from(logits));
+    pAI = (spec.aiIndex != null)
+      ? probs[spec.aiIndex]
+      : 1 - probs[spec.realIndex ?? 1]; // multi-class: everything except "real" is AI
+  }
   // per-model calibration on the logit scale: z' = a*z + b
   const cal = spec.calib || { a: 1, b: 0 };
   pAI = sigmoid((cal.a ?? 1) * logit(pAI) + (cal.b ?? 0));
@@ -106,8 +111,15 @@ async function runModel(m, bitmap) {
 
 async function analyzeBytes(bytes, blob) {
   const meta = SeroMetadata.scan(bytes);
+  // a generator marker (C2PA / XMP / SD PNG chunks) is decisive on its own —
+  // skip inference entirely
+  if (meta.aiMarker) {
+    return { prob: 0.98, via: `metadata:${meta.aiMarker}`, perModel: {} };
+  }
   const bitmap = await SeroPreprocess.decode(blob);
   try {
+    // ort-web's wasm core rejects overlapping run() calls even across
+    // sessions ("Session already started"), so members run sequentially
     let zsum = 0, wsum = 0;
     const perModel = {};
     for (const m of Engine.models) {
@@ -120,10 +132,7 @@ async function analyzeBytes(bytes, blob) {
     let prob = sigmoid(zsum / (wsum || 1));
 
     let via = 'model';
-    if (meta.aiMarker) {
-      prob = Math.max(prob, 0.98);
-      via = `metadata:${meta.aiMarker}`;
-    } else if (meta.cameraExif && prob < 0.9) {
+    if (meta.cameraExif && prob < 0.9) {
       // genuine camera EXIF is a real-lean prior
       prob = sigmoid(logit(prob) - 1.0);
       via = 'model+exif';

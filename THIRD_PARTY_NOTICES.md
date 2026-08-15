@@ -9,6 +9,7 @@ derives from the following third-party works.
 |---|---|---|
 | `ateeqq-siglip2` | [Ateeqq/ai-vs-human-image-detector](https://huggingface.co/Ateeqq/ai-vs-human-image-detector) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `xrayon-convnextv2` | [xRayon/convnext-ai-images-detector](https://huggingface.co/xRayon/convnext-ai-images-detector) | [MIT](https://opensource.org/license/mit) |
+| `communityforensics-vits` | [buildborderless/CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) | [MIT](https://opensource.org/license/mit) |
 
 The ONNX files in the `models-v1` release are int8 dynamic quantizations of the
 upstream PyTorch checkpoints, produced by the scripts in `tools/` (see README
@@ -22,6 +23,10 @@ parameters other than format conversion and quantization.
   MIT. Fine-tuned from
   [timm/convnextv2_base.fcmae_ft_in1k](https://huggingface.co/timm/convnextv2_base.fcmae_ft_in1k)
   (Apache-2.0).
+- `buildborderless/CommunityForensics-DeepfakeDet-ViT` — Copyright its authors,
+  licensed under MIT (ONNX export of the Community Forensics ViT-S/384
+  detector). The redistributed file is an int8 dynamic quantization of the
+  upstream ONNX export at revision `ac6ee457`.
 
 ## Bundled runtime
 

@@ -67,10 +67,10 @@ try {
   const off = await offTarget.createCDPSession();
   for (let i = 0; i < 60; i++) {
     const r = await off.send('Runtime.evaluate', {
-      expression: 'typeof __sero === "object" && __sero.Engine.models.length',
+      expression: 'typeof __sero === "object" && __sero.Engine.models.length >= 2',
       returnByValue: true
     });
-    if (r.result.value === 2) break;
+    if (r.result.value === true) break;
     await sleep(1000);
   }
   console.log('engine ready');

@@ -71,6 +71,37 @@
         "1": "fake"
       },
       "aiIndex": 1
+    },
+    {
+      "key": "communityforensics-vits",
+      "source": "buildborderless/CommunityForensics-DeepfakeDet-ViT",
+      "file": "models/communityforensics-vits/model.int8.onnx",
+      "variant": "int8",
+      "url": "https://github.com/djw55/sero/releases/download/models-v1/communityforensics-vits.int8.onnx",
+      "sha256": "7a49f4844274687802f158781878717a7c95e4b7f2489e916e4519b1f472c2c6",
+      "sizeMB": 22.0,
+      "weight": 2.5,
+      "calib": {
+        "a": 0.3678,
+        "b": 2.7028
+      },
+      "disabled": false,
+      "inputName": "pixel_values",
+      "output": "single-logit",
+      "width": 384,
+      "height": 384,
+      "resizeMode": "squash",
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     }
   ]
 }

@@ -8,8 +8,6 @@ bench/preds_*.csv
 bench/manifest.csv
 models_out_export.log
 extension/models/*/model*.onnx
-test/img*.png
-test/img*.jpg
 chrome/
 demo-frames/
 demo.mp4
