@@ -1,4 +1,4 @@
-# Head-to-head: Sero vs. Proofmark (Dino-ImageGen-Ext)
+# Head-to-head: Sero vs. other bounty submissions
 
 [Proofmark](https://github.com/Dyno-man/Dino-ImageGen-Ext) reports 94.6% clean /
 91.4% web-stress balanced accuracy. Those numbers are real, but they are measured
@@ -25,12 +25,24 @@ SHA-256-verified against its release lock). Sero was evaluated through the
 packaged extension in Chrome for Testing — service-worker fetch → offscreen
 int8 ONNX ensemble — i.e. exactly what runs when you browse.
 
+A third submission, [LocalLens](https://github.com/takhir-iota/locallens-ai-detector)
+by @adilzhanovt, was added to the same protocol. It ships an unmodified
+off-the-shelf HF model ([`delpot/steganograph-ia-detector`](https://huggingface.co/delpot/steganograph-ia-detector),
+ViT-B/16); its published validation is a 31-image self-check (83.3%). The
+`detector.onnx` inside its v1.0.0 release zip was verified against the SHA-256
+in its own docs (`d81abb53…`) and run with its exact preprocessing (224×224,
+mean/std 0.5) and decision rule (raw 0.5 cutoff = its displayed 65%).
+
 ## Results (balanced accuracy @ 0.65)
 
 | Detector | Set A (Tiny-GenImage, 2023-era) | Set B (OpenFake, modern + in-the-wild) |
 | --- | ---: | ---: |
 | Proofmark webwild-v3 | **98.0%** (AI recall 99.0, real recall 97.0) | **67.8%** (AI recall 61.5, real recall 74.0) |
 | Sero ensemble | **86.5%** (AI recall 81.5, real recall 91.5) | **81.0%** (AI recall 82.0, real recall 80.0) |
+| LocalLens v1.0.0 | **70.0%** (AI recall 49.0, real recall 91.0) | **69.0%** (AI recall 63.5, real recall 74.5) |
+
+Sero is the only submission of the three that clears the bounty's 75%
+balanced-accuracy gate on **both** distributions.
 
 Set B breakdown:
 
@@ -72,6 +84,10 @@ node bench/sero-folder-bench.mjs <set-folder>
 # Proofmark, from their repo at commit of 2026-08-14
 npm ci && npm run model:download
 npm run benchmark -- <set-folder> --quiet
+
+# LocalLens: extract detector.onnx from the v1.0.0 release zip, verify its
+# SHA-256 against docs/MODEL.md, then score with ViT preprocessing
+# (224x224 bilinear, /255, mean/std 0.5, softmax, p(ai) >= 0.5)
 ```
 
 Parquet shards: `TheKernel01/Tiny-GenImage` `default/validation/0`,
