@@ -6,7 +6,7 @@ come from 2023-era generators (ADM, BigGAN, GLIDE, SD1.5, VQDM, Wukong). A
 detector meant for today's web has to hold up on **current** generators and
 in-the-wild images too — that is what this benchmark measures.
 
-Four detectors were evaluated with their shipping inference paths — models
+Five detectors were evaluated with their shipping inference paths — models
 verified against their published SHA-256 hashes, their exact preprocessing and
 decision rules, all at the same 65% displayed threshold — over the same two
 balanced 400-image samples (200 AI / 200 real each):
@@ -25,38 +25,40 @@ with its own shipped weights and pipeline.
 
 ## Results (balanced accuracy @ 0.65)
 
-| Detector | Set A (2023-era generators) | Set B (modern + in-the-wild) |
-| --- | ---: | ---: |
-| **Sero ensemble** | **86.5%** | **81.0%** |
-| Submission A (GenImage-trained classifier head) | 98.0% ¹ | 67.8% |
-| Submission B (calibrated two-view ViT-S/384) | 99.2% ¹ | 72.5% |
-| Submission C (off-the-shelf ViT-B/16) | 70.0% | 69.0% |
-
-¹ These detectors train and/or calibrate on GenImage-family data — Set A is
-their home distribution.
-
-**Sero is the only detector tested that clears the 75% balanced-accuracy bar
-on both distributions.** The competitors' GenImage-era numbers are real, but
-they collapse 25–30 points on modern in-the-wild images — below the bar —
-because a head fitted to 2023 generator families detects those families, not
-AI images in general. (Symmetrically: Sero's two base models were *selected* —
-never trained — using OpenFake-family data, so Set B leans Sero-ward; the fair
-cross-domain reading is Sero's 86.5% on data it never fit against the
-competitors' 67.8–72.5% on modern data.)
-
-Numbers above are the v0.1 two-model ensemble. The shipped three-model
-ensemble improves both cells — measured on the same held-out sets through the
-packaged extension:
-
-| Detector | Set A | Set B | Worst domain |
+| Detector | Set A (2023-era generators) | Set B (modern + in-the-wild) | Worst domain |
 | --- | ---: | ---: | ---: |
-| **Sero v0.2 (three-model ensemble)** | **95.5%** | **83.3%** | **83.3%** |
-| Sero v0.1 | 86.5% | 81.0% | 81.0% |
-| Best competing submission | 99.2% ¹ | 72.5% | 72.5% |
+| **Sero v0.2 (three-model ensemble)** | **95.5%** | 83.3% | 83.3% |
+| Sero v0.1 (two-model ensemble) | 86.5% | 81.0% | 81.0% |
+| Submission A (GenImage-trained classifier head) | 98.0% ¹ | 67.8% | 67.8% |
+| Submission B (calibrated two-view ViT-S/384) | 99.2% ¹ | 72.5% | 72.5% |
+| Submission C (off-the-shelf ViT-B/16) | 70.0% | 69.0% | 69.0% |
+| Submission D (OpenFake-fine-tuned ViT-S/384) | 88.0% | **91.2%** ² | **88.0%** |
 
-The third member's calibration and weight were fitted only on separate
-calibration samples (different seed, row-level exclusion of both evaluation
-sets), so Set A and Set B remained held-out for the v0.2 numbers.
+¹ Trains and/or calibrates on GenImage-family data — Set A is its home
+distribution. ² Fine-tuned on the OpenFake *training* subset — Set B is its
+home distribution.
+
+Two honest readings of this table:
+
+- **Sero leads on Set A and on generalization away from its own data.** Three
+  of the four competing submissions collapse 25–30 points on modern
+  in-the-wild images — below the 75% bar — because a head fitted to 2023
+  generator families detects those families, not AI images in general.
+- **Submission D beats Sero on worst-domain accuracy (88.0% vs 83.3%)**, and
+  beats it outright on Set B. It is a ViT-S/384 fine-tuned on ~108k OpenFake
+  training images, so Set B is its home turf — but its 88.0% on Set A shows
+  the generalization is real, not just home-field advantage. Its real-image
+  recall (99.0% / 96.5%) is also better than Sero's, which matters because
+  false positives on real photographs are the failure mode users notice
+  first. Sero does not currently beat it on either of those axes.
+
+Sero's two original base models were *selected* — never trained — using
+OpenFake-family data, so Set B leans slightly Sero-ward as well; the fairest
+cross-domain reading of Sero is its 95.5% on Set A, data it never fit against.
+
+The third ensemble member's calibration and weight were fitted only on
+separate calibration samples (different seed, row-level exclusion of both
+evaluation sets), so Set A and Set B remained held-out for the v0.2 numbers.
 
 ## Reproduce
 
