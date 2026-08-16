@@ -18,6 +18,17 @@ function findCFT() {
   return null;
 }
 
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const found = findCFT();
+  if (found) return found;
+  throw new Error(
+    'Chrome for Testing not found. Install it (npx @puppeteer/browsers install chrome@stable) ' +
+    'or set CHROME_PATH to a Chrome binary. Branded Chrome >=137 ignores --load-extension, ' +
+    'so Chrome for Testing is required.'
+  );
+}
+
 const FILES = [
   'Gjipe_beach,_Albania.JPG',
   'Lake_Shkopeti,_Albania.jpg',
@@ -29,7 +40,7 @@ const FILES = [
 ];
 
 const browser = await puppeteer.launch({
-  executablePath: findCFT(),
+  executablePath: chromePath(),
   headless: 'new',
   args: [
     `--disable-extensions-except=${join(root, 'extension')}`,

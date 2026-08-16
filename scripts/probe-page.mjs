@@ -19,8 +19,19 @@ function findCFT() {
   return null;
 }
 
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const found = findCFT();
+  if (found) return found;
+  throw new Error(
+    'Chrome for Testing not found. Install it (npx @puppeteer/browsers install chrome@stable) ' +
+    'or set CHROME_PATH to a Chrome binary. Branded Chrome >=137 ignores --load-extension, ' +
+    'so Chrome for Testing is required.'
+  );
+}
+
 const browser = await puppeteer.launch({
-  executablePath: findCFT(),
+  executablePath: chromePath(),
   headless: 'new',
   defaultViewport: { width: 1280, height: 800 },
   args: [
