@@ -58,7 +58,7 @@ async function captureLoop() {
       frameNo++;
     } catch { /* mid-navigation; skip frame */ }
     const dt = Date.now() - t0;
-    if (dt < 125) await sleep(125 - dt);
+    if (dt < 85) await sleep(85 - dt);
   }
 }
 
@@ -94,35 +94,55 @@ try {
   }
   await page.waitForSelector('img', { timeout: 30000 });
 
+  // Inference runs about a second per image, so a grid of twenty needs ~20s to
+  // resolve. Waiting for that ON camera is the dead air that made earlier cuts
+  // look broken; waiting for it OFF camera means recording opens on a page
+  // already covered in verdicts. Scroll speed is then capped to roughly the
+  // rate new images can be scored, so the frame keeps moving without ever
+  // outrunning the engine.
+  const settle = async (ms, label) => {
+    console.log(`settling ${label} (${ms / 1000}s, off camera)`);
+    await sleep(ms);
+  };
+  const drift = async (steps, deltaY, gap) => {
+    for (let i = 0; i < steps; i++) {
+      await page.mouse.wheel({ deltaY }).catch(() => {});
+      await sleep(gap);
+    }
+  };
+
+  await settle(26000, 'AI feed');
+
   capturing = true;
   const loop = captureLoop();
   console.log('recording...');
 
-  await sleep(7000); // first verdicts land
-  for (let i = 0; i < 5; i++) {
-    await page.mouse.wheel({ deltaY: 500 }).catch(() => {});
-    await sleep(2600);
-  }
+  await drift(11, 115, 640);   // ~7s over already-scored AI images
 
   await page.goto('https://commons.wikimedia.org/wiki/Commons:Featured_pictures/Places/Natural', {
-    waitUntil: 'networkidle2', timeout: 60000
+    waitUntil: 'domcontentloaded', timeout: 60000
   }).catch(() => {});
-  await sleep(14000); // large page: let viewport-first verdicts land on-screen
-  for (let i = 0; i < 2; i++) {
-    await page.mouse.wheel({ deltaY: 400 }).catch(() => {});
-    await sleep(6000);
-  }
-  await sleep(3000);
+  capturing = false;           // don't film the load or the settle
+  await loop;
+  // This gallery holds ~800 images, so park on the band that will be filmed and
+  // let exactly that band resolve before rolling again.
+  await drift(6, 300, 250);
+  await settle(34000, 'real-photo gallery');
+
+  capturing = true;
+  const loop2 = captureLoop();
+  await drift(10, 80, 820);    // ~8s, slow enough that revealed rows arrive scored
+  await sleep(1200);
 
   capturing = false;
-  await loop;
+  await loop2;
   console.log(`captured ${frameNo} frames`);
 } finally {
   await browser.close();
 }
 
 execFileSync('ffmpeg', [
-  '-y', '-framerate', '8', '-i', join(framesDir, 'f%05d.jpg'),
+  '-y', '-framerate', '12', '-i', join(framesDir, 'f%05d.jpg'),
   '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21',
   join(root, 'demo.mp4')
 ], { stdio: 'inherit' });
