@@ -17,10 +17,12 @@ Sero is a Manifest V3 Chrome extension that detects AI-generated images **entire
 | Inference | offscreen document | ONNX image classifier(s) via onnxruntime-web (WASM SIMD, threaded); calibrated ensemble of logits |
 | Verdict | content script | Badge + optional blur; confidence = calibrated P(AI-generated) |
 
-The classifier ensemble is three models — a SigLIP2 detector, a ConvNeXtV2
-detector, and the Community Forensics ViT-S/384 — all permissively licensed
-(see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), int8-quantized,
-fused by weighted logit averaging with per-model Platt calibration.
+The classifier ensemble is four models — a SigLIP2 detector, a ConvNeXtV2
+detector, the Community Forensics ViT-S/384, and the Sieve FT1 ViT-S/384
+(fine-tuned from Community Forensics on modern generators with web-degradation
+augmentation) — all permissively licensed (see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), int8-quantized, fused by
+weighted logit averaging with per-model Platt calibration.
 
 The first two members and their calibration were chosen on a 4,800-image local benchmark (OpenFake test splits incl. in-the-wild Reddit images, Midjourney MJHQ-30K, DiffusionDB, COCO, Food101) with web-realistic degradations (downsizing, JPEG/WebP recompression). The benchmark uses a three-way split: 50% fits the calibration, 25% ranks the candidate ensembles, and the winner is reported on the untouched remaining 25% — **85.6% balanced accuracy at the 0.65 threshold** (TPR 0.866 / TNR 0.845, AUC 0.922). Calibration maps the accuracy-optimal operating point exactly to the 65% displayed-confidence threshold. To reproduce, run the analysis with the candidate pool named explicitly (without arguments it consumes every local `bench/preds_*.csv`, so stale experimental prediction files could change the result):
 
@@ -28,25 +30,43 @@ The first two members and their calibration were chosen on a 4,800-image local b
 .venv/Scripts/python bench/analyze.py ateeqq-siglip2 xrayon-convnextv2 nyuad-vit
 ```
 
-The third member's calibration and fusion weight were fitted on separate
-600-image calibration samples (seeded sampler, row-level exclusion of every
-evaluation image) drawn from two disjoint domains — GenImage-era generators
-(Tiny-GenImage) and modern in-the-wild images (OpenFake) — maximizing the
-worse of the two domains. On held-out 400-image evaluation sets the shipped
-three-model extension scores, at the fixed 0.65 threshold:
+The fourth member (and the fusion that combines all four) was fitted with a
+linear stacker over per-model logits. Fitting data was 2,400 images drawn by a
+seeded sampler with row-level exclusion of every evaluation image, spanning
+two disjoint domains — GenImage-era generators (Tiny-GenImage) and modern
+in-the-wild images (OpenFake) — each crossed with delivery pipelines
+(clean, JPEG q60, ≤512 px + JPEG q40, WebP q80). The objective is the **worst**
+slice, not the average, because a detector is judged on images that have been
+through a CMS, and leave-one-slice-out validation (fit on seven slices, score
+the eighth) chose the member subset.
 
-| Held-out set | Balanced accuracy | AI recall | Real recall |
-| --- | ---: | ---: | ---: |
-| Tiny-GenImage (2023-era generators) | **95.5%** | 98.0% | 93.0% |
-| OpenFake modern + in-the-wild (flux.2, gpt-image-1.5, MJ-7, Reddit) | **83.3%** | 85.0% | 81.5% |
+Held-out results — 3,200 images the fit never saw, scored through the packaged
+extension at the fixed 0.65 threshold:
 
-Every number is measured through the packaged extension itself in Chrome for
-Testing (`bench/sero-folder-bench.mjs`), not a Python approximation. Engine
-latency on a desktop CPU (pure WASM, no GPU): **~0.73 s median per image**
-single-stream; metadata-marked images (C2PA / SD / ComfyUI chunks)
-short-circuit in a few ms without running the models. See
-[HEADTOHEAD.md](HEADTOHEAD.md) for the same protocol applied to competing
-local detectors.
+| Delivery condition | Tiny-GenImage (2023-era) | OpenFake modern + in-the-wild |
+| --- | ---: | ---: |
+| Clean | **98.0%** | **89.5%** |
+| JPEG q60 | 85.8% | 89.8% |
+| ≤512 px + JPEG q40 | 79.0% | 86.0% |
+| ≤1024 px + WebP q80 | 89.3% | 82.5% |
+
+Worst slice **79.0%**, mean **87.5%**; all eight clear the 75% bar. Every
+number is measured through the extension itself in Chrome for Testing
+(`bench/sero-folder-bench.mjs`), not a Python approximation.
+
+Engine latency on a desktop CPU (pure WASM, no GPU): **~1.0 s median per
+image** single-stream for the full four-model ensemble; metadata-marked images
+(C2PA / SD / ComfyUI chunks) short-circuit in a few milliseconds without
+running the models, and results are cached by URL. One-time model download is
+223 MB. See [HEADTOHEAD.md](HEADTOHEAD.md) for the same protocol applied to
+competing local detectors.
+
+Reproduce the fit: `bench/degrade.py` builds the delivery variants,
+`bench/sero-folder-bench.mjs` captures per-model scores, `bench/fit-stack.py`
+fits the stacker and `bench/loco.py` runs the leave-one-slice-out check.
+Fits must use the `perModelRaw` scores the engine reports — fitting against
+already-calibrated scores and installing the result as a replacement silently
+drops the calibration in effect at capture time.
 
 ## Build from source
 
@@ -72,6 +92,8 @@ python -m venv .venv && .venv/Scripts/pip install torch --index-url https://down
 .venv/Scripts/python tools/export_onnx.py      # optimum-supported architectures
 .venv/Scripts/python tools/export_manual.py    # SigLIP2 (manual torch.onnx export)
 .venv/Scripts/python tools/export_xrayon.py    # ConvNeXtV2 (288-px shortest-edge preprocessing)
+.venv/Scripts/python tools/export_communityforensics.py  # Community Forensics ViT-S/384
+.venv/Scripts/python tools/export_sieve_ft1.py           # Sieve FT1 (fp16 -> fp32 -> int8)
 npm run stage-models                            # copy exported weights into the extension
 ```
 

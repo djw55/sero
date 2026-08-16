@@ -82,7 +82,7 @@ try {
     while (idx < samples.length) {
       const sample = samples[idx++];
       const resp = await analyze(sample.rel);
-      results.push({ ...sample, prob: resp && resp.ok ? resp.prob : null, error: resp?.error });
+      results.push({ ...sample, prob: resp && resp.ok ? resp.prob : null, ms: resp?.ms, perModel: resp?.perModel, perModelRaw: resp?.perModelRaw, error: resp?.error });
       if (results.length % 50 === 0) {
         console.log(`  ${results.length}/${samples.length} (${((Date.now() - t0) / results.length).toFixed(0)} ms/img)`);
       }

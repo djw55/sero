@@ -105,8 +105,11 @@ async function runModel(m, bitmap) {
   }
   // per-model calibration on the logit scale: z' = a*z + b
   const cal = spec.calib || { a: 1, b: 0 };
-  pAI = sigmoid((cal.a ?? 1) * logit(pAI) + (cal.b ?? 0));
-  return pAI;
+  const calibrated = sigmoid((cal.a ?? 1) * logit(pAI) + (cal.b ?? 0));
+  // both are reported: refitting the fusion against calibrated scores and then
+  // installing the result as a replacement silently drops the calibration that
+  // was in effect when the scores were captured, so fits must use `raw`.
+  return { raw: pAI, calibrated };
 }
 
 async function analyzeBytes(bytes, blob) {
@@ -114,7 +117,7 @@ async function analyzeBytes(bytes, blob) {
   // a generator marker (C2PA / XMP / SD PNG chunks) is decisive on its own —
   // skip inference entirely
   if (meta.aiMarker) {
-    return { prob: 0.98, via: `metadata:${meta.aiMarker}`, perModel: {} };
+    return { prob: 0.98, via: `metadata:${meta.aiMarker}`, perModel: {}, perModelRaw: {} };
   }
   const bitmap = await SeroPreprocess.decode(blob);
   try {
@@ -122,11 +125,13 @@ async function analyzeBytes(bytes, blob) {
     // sessions ("Session already started"), so members run sequentially
     let zsum = 0, wsum = 0;
     const perModel = {};
+    const perModelRaw = {};
     for (const m of Engine.models) {
-      const p = await runModel(m, bitmap);
-      perModel[m.spec.key] = p;
+      const { raw, calibrated } = await runModel(m, bitmap);
+      perModel[m.spec.key] = calibrated;
+      perModelRaw[m.spec.key] = raw;
       const w = m.spec.weight ?? 1;
-      zsum += w * logit(p);
+      zsum += w * logit(calibrated);
       wsum += w;
     }
     let prob = sigmoid(zsum / (wsum || 1));
@@ -137,7 +142,7 @@ async function analyzeBytes(bytes, blob) {
       prob = sigmoid(logit(prob) - 1.0);
       via = 'model+exif';
     }
-    return { prob, via, perModel };
+    return { prob, via, perModel, perModelRaw };
   } finally {
     bitmap.close();
   }
@@ -157,11 +162,11 @@ async function handleAnalyze(msg) {
   const t0 = performance.now();
   const blob = await getImageBlob(msg);
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  const { prob, via, perModel } = await enqueue(() => analyzeBytes(bytes, blob));
+  const { prob, via, perModel, perModelRaw } = await enqueue(() => analyzeBytes(bytes, blob));
   const ms = Math.round(performance.now() - t0);
   Engine.stats.images++;
   Engine.stats.emaMs = Engine.stats.emaMs ? 0.9 * Engine.stats.emaMs + 0.1 * ms : ms;
-  return { ok: true, prob, via, perModel, ms };
+  return { ok: true, prob, via, perModel, perModelRaw, ms };
 }
 
 // ---------- messaging ----------

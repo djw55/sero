@@ -1,5 +1,5 @@
 {
-  "combine": "mean-logit",
+  "combine": "mean-logit (stacker fitted across domain x delivery-condition slices)",
   "models": [
     {
       "key": "ateeqq-siglip2",
@@ -11,8 +11,8 @@
       "sizeMB": 86.6,
       "weight": 1,
       "calib": {
-        "a": 1,
-        "b": 4.676
+        "a": 0.102,
+        "b": 11.4462
       },
       "disabled": false,
       "inputName": "pixel_values",
@@ -46,8 +46,8 @@
       "sizeMB": 89.1,
       "weight": 1,
       "calib": {
-        "a": 1,
-        "b": 4.676
+        "a": 0.7015,
+        "b": 0.0
       },
       "disabled": false,
       "inputName": "pixel_values",
@@ -80,10 +80,10 @@
       "url": "https://github.com/djw55/sero/releases/download/models-v1/communityforensics-vits.int8.onnx",
       "sha256": "7a49f4844274687802f158781878717a7c95e4b7f2489e916e4519b1f472c2c6",
       "sizeMB": 22.0,
-      "weight": 2.5,
+      "weight": 1,
       "calib": {
-        "a": 0.3678,
-        "b": 2.7028
+        "a": 0.8451,
+        "b": 0.0
       },
       "disabled": false,
       "inputName": "pixel_values",
@@ -101,6 +101,38 @@
         0.26862954,
         0.26130258,
         0.27577711
+      ]
+    },
+    {
+      "key": "sieve-ft1-vits384",
+      "source": "Phineas1500/sieve-ai-image-detector (FT1, fine-tuned from OwensLab/commfor-model-384)",
+      "file": "models/sieve-ft1-vits384/model.int8.onnx",
+      "variant": "int8",
+      "url": "https://github.com/djw55/sero/releases/download/models-v1/sieve-ft1-vits384.int8.onnx",
+      "sha256": "0d6e0c52e1187aa68f54ce7e185c4bf4c5bb214889f937628ab9d0a4e9fc96b0",
+      "sizeMB": 23.8,
+      "weight": 1,
+      "calib": {
+        "a": 1.0465,
+        "b": 0.0
+      },
+      "disabled": false,
+      "inputName": "input",
+      "output": "single-logit",
+      "width": 384,
+      "height": 384,
+      "resizeMode": "shortest_edge_center_crop",
+      "shortestEdge": 440,
+      "rescale": 0.00392156862745098,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
       ]
     }
   ]

@@ -10,6 +10,7 @@ derives from the following third-party works.
 | `ateeqq-siglip2` | [Ateeqq/ai-vs-human-image-detector](https://huggingface.co/Ateeqq/ai-vs-human-image-detector) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `xrayon-convnextv2` | [xRayon/convnext-ai-images-detector](https://huggingface.co/xRayon/convnext-ai-images-detector) | [MIT](https://opensource.org/license/mit) |
 | `communityforensics-vits` | [buildborderless/CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) | [MIT](https://opensource.org/license/mit) |
+| `sieve-ft1-vits384` | [Phineas1500/sieve-ai-image-detector](https://github.com/Phineas1500/sieve-ai-image-detector) (FT1) | [MIT](https://opensource.org/license/mit) |
 
 The ONNX files in the `models-v1` release are int8 dynamic quantizations of the
 upstream PyTorch checkpoints, produced by the scripts in `tools/` (see README
@@ -27,6 +28,16 @@ parameters other than format conversion and quantization.
   licensed under MIT (ONNX export of the Community Forensics ViT-S/384
   detector). The redistributed file is an int8 dynamic quantization of the
   upstream ONNX export at revision `ac6ee457`.
+- `Phineas1500/sieve-ai-image-detector` FT1 — Copyright © 2026 Sriram Kiron,
+  licensed under MIT. FT1 is a ViT-S/384 fine-tuned from the Community
+  Forensics checkpoint ([OwensLab/commfor-model-384](https://huggingface.co/OwensLab/commfor-model-384),
+  MIT, Jeongsoo Park and Andrew Owens, CVPR 2025) on OpenFake training data
+  with web-degradation augmentation. The redistributed file is a
+  float16 → float32 → int8 conversion of the upstream `ft1_best_fp16.onnx`
+  release artifact (source SHA-256 `87277637…`), produced by
+  `tools/export_sieve_ft1.py`; no trained parameters were changed beyond
+  numeric format. Sero uses it as one member of a larger ensemble with its own
+  fusion calibration.
 
 ## Bundled runtime
 

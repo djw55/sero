@@ -1,81 +1,98 @@
-# Cross-domain benchmark: Sero vs. competing local detectors
+# Cross-domain, cross-pipeline benchmark
 
-Several other browser-local AI-image detectors publish strong headline numbers.
-Most of those numbers are measured on GenImage-derived data, whose AI images
-come from 2023-era generators (ADM, BigGAN, GLIDE, SD1.5, VQDM, Wukong). A
-detector meant for today's web has to hold up on **current** generators and
-in-the-wild images too — that is what this benchmark measures.
+Browser-local AI-image detectors tend to publish one number on one clean
+dataset. Two things break that number in practice:
 
-Five detectors were evaluated with their shipping inference paths — models
-verified against their published SHA-256 hashes, their exact preprocessing and
-decision rules, all at the same 65% displayed threshold — over the same two
-balanced 400-image samples (200 AI / 200 real each):
+1. **Generator era.** Much published evidence uses GenImage-derived data, whose
+   AI images come from 2023-era generators (ADM, BigGAN, GLIDE, SD1.5, VQDM,
+   Wukong). Detectors fitted there often collapse on current generators.
+2. **Delivery.** Images on a webpage have been through a CMS, a resize and a
+   re-encode. The forensic traces these classifiers read are exactly what those
+   steps destroy, so accuracy on pristine dataset files overstates real
+   browsing accuracy.
+
+So every detector here is measured on **both** generator eras crossed with
+**four delivery pipelines** — eight slices, 400 balanced images each (200 AI /
+200 real), all at the same fixed 0.65 threshold.
 
 - **Set A — Tiny-GenImage** (`TheKernel01/Tiny-GenImage`, `validation/0`):
-  2023-era generators. Several competitors train or calibrate on this family.
+  2023-era generators.
 - **Set B — OpenFake test** (`ComplexDataLab/OpenFakeTiny`, 100 core + 100
-  reddit per class): AI images from z-image-turbo, flux.2-klein-9b,
-  gpt-image-1.5, midjourney-7, veo-3, seedream, recraft-v3 and other 2025–26
-  generators, plus in-the-wild AI and real images from Reddit.
+  reddit per class): z-image-turbo, flux.2-klein-9b, gpt-image-1.5,
+  midjourney-7, veo-3, seedream, recraft-v3 and other 2025–26 generators, plus
+  in-the-wild AI and real images from Reddit.
+- **Delivery pipelines:** clean · JPEG q60 · ≤512 px + JPEG q40 · ≤1024 px +
+  WebP q80 (`bench/degrade.py`, deterministic).
 
-Sero was evaluated through the packaged extension in Chrome for Testing —
-service-worker fetch → offscreen ONNX ensemble — i.e. exactly what runs when
-you browse. Competing detectors are anonymized here (A–C); each was scored
-with its own shipped weights and pipeline.
+Sero is scored through the packaged extension in Chrome for Testing
+(`bench/sero-folder-bench.mjs`) — the same code path that runs when you browse.
+The comparison detector is the strongest competing submission measured: a
+ViT-S/384 fine-tuned on the OpenFake training subset, run with its own shipped
+weights (hash-verified against its published SHA-256), its own preprocessing
+and its own decision rule. It is anonymized here; this document is about
+whether the approach holds up, not about who wrote it.
 
-## Results (balanced accuracy @ 0.65)
+## Results (balanced accuracy @ 0.65, held out)
 
-| Detector | Set A (2023-era generators) | Set B (modern + in-the-wild) | Worst domain |
+| Delivery condition | Sero — Set A | Sero — Set B | Comparison — Set A | Comparison — Set B |
+| --- | ---: | ---: | ---: | ---: |
+| Clean | **98.0%** | 89.5% | 88.0% | **91.2%** |
+| JPEG q60 | **85.8%** | 89.8% | 71.0% | **91.0%** |
+| ≤512 px + JPEG q40 | **79.0%** | **86.0%** | 69.2% | 85.5% |
+| ≤1024 px + WebP q80 | **89.3%** | 82.5% | 78.8% | **87.8%** |
+
+| | Worst slice | Mean | Slices ≥ 75% |
 | --- | ---: | ---: | ---: |
-| **Sero v0.2 (three-model ensemble)** | **95.5%** | 83.3% | 83.3% |
-| Sero v0.1 (two-model ensemble) | 86.5% | 81.0% | 81.0% |
-| Submission A (GenImage-trained classifier head) | 98.0% ¹ | 67.8% | 67.8% |
-| Submission B (calibrated two-view ViT-S/384) | 99.2% ¹ | 72.5% | 72.5% |
-| Submission C (off-the-shelf ViT-B/16) | 70.0% | 69.0% | 69.0% |
-| Submission D (OpenFake-fine-tuned ViT-S/384) | 88.0% | **91.2%** ² | **88.0%** |
+| **Sero (four-model ensemble)** | **79.0%** | **87.5%** | **8 / 8** |
+| Comparison submission | 69.2% | 82.8% | 6 / 8 |
 
-¹ Trains and/or calibrates on GenImage-family data — Set A is its home
-distribution. ² Fine-tuned on the OpenFake *training* subset — Set B is its
-home distribution.
+Read honestly:
 
-Two honest readings of this table:
+- **Sero wins five of eight slices, the worst-case by ~10 points, and the mean
+  by ~5.** It is the only one of the two that clears the 75% bar on every
+  condition tested.
+- **The comparison detector wins three slices**, all on modern in-the-wild
+  images (clean, JPEG q60, WebP q80), by 1.5–5.3 points. It is fine-tuned on
+  that data family, so Set B is its home turf — and on its home turf it is
+  genuinely very good.
+- **Its weakness is the older generator era under degradation** (71.0% and
+  69.2%), which is the mirror image of the failure mode that sinks
+  GenImage-fitted detectors on modern images. Breadth of training data is what
+  separates the two, and an ensemble spanning several training corpora is what
+  buys the floor.
+- Sero ships that fine-tuned detector as **one of its four members** (MIT, with
+  attribution in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)); the gain
+  over it comes from fusing it with three differently-trained models and
+  fitting the fusion for worst-slice performance.
 
-- **Sero leads on Set A and on generalization away from its own data.** Three
-  of the four competing submissions collapse 25–30 points on modern
-  in-the-wild images — below the 75% bar — because a head fitted to 2023
-  generator families detects those families, not AI images in general.
-- **Submission D beats Sero on worst-domain accuracy (88.0% vs 83.3%)**, and
-  beats it outright on Set B. It is a ViT-S/384 fine-tuned on ~108k OpenFake
-  training images, so Set B is its home turf — but its 88.0% on Set A shows
-  the generalization is real, not just home-field advantage. Its real-image
-  recall (99.0% / 96.5%) is also better than Sero's, which matters because
-  false positives on real photographs are the failure mode users notice
-  first. Sero does not currently beat it on either of those axes.
+Earlier Sero versions, same held-out sets, for reference: v0.1 (two models)
+86.5% / 81.0% clean; v0.2 (three models) 95.5% / 83.3% clean.
 
-Sero's two original base models were *selected* — never trained — using
-OpenFake-family data, so Set B leans slightly Sero-ward as well; the fairest
-cross-domain reading of Sero is its 95.5% on Set A, data it never fit against.
+## Method notes
 
-The third ensemble member's calibration and weight were fitted only on
-separate calibration samples (different seed, row-level exclusion of both
-evaluation sets), so Set A and Set B remained held-out for the v0.2 numbers.
+Fitting used 2,400 calibration images drawn with a different seed and
+row-level exclusion of every evaluation image, so all 3,200 evaluation images
+were unseen. The fusion is a linear stacker over per-model logits whose
+objective is the worst slice; leave-one-slice-out validation (fit on seven,
+score the eighth) chose the member subset — four members scored 76.7% worst
+held-out against 76.0% for the best three-member subset.
+
+One caveat on the comparison numbers: its published sealed-shard evidence
+(91.3% clean) and Set B here are both close to its training distribution, so
+its Set B column should be read as home-turf performance, exactly as Sero's
+Set A column should be read as favourable to Sero's older members.
 
 ## Reproduce
 
 ```bash
-# sample the two sets (deterministic, seeded sampler)
 node bench/sample-h2h.mjs tiny_genimage_val.parquet setA 200 tinygen
 node bench/sample-h2h.mjs openfake_reddit_test.parquet setB-reddit 100 openfake
 node bench/sample-h2h.mjs openfake_core_test.parquet setB-core 100 openfake
 # merge setB-reddit + setB-core into setB/ai and setB/real (prefix r_/c_)
 
-# Sero (runs the packaged extension in Chrome for Testing)
+python bench/degrade.py setA jpeg60      # and web512, webp80; likewise setB
 node bench/sero-folder-bench.mjs <set-folder>
 ```
 
-Parquet shards come from the HF parquet API for the two datasets above.
-Sampler PRNG seed 1234567; per-image scores are written as JSON next to each
-set. Calibration of Sero's third ensemble member used separate samples drawn
-with seed 7654321 and row-level exclusion of both evaluation sets (see
-`bench/sample-h2h.mjs` `SEED`/`EXCLUDE`), so the evaluation sets stayed
-held-out.
+Per-image scores for every run are written as JSON next to each set. Sampler
+PRNG seed 1234567 for evaluation sets, 7654321 for calibration sets.
