@@ -5,6 +5,7 @@ Sero is a Manifest V3 Chrome extension that detects AI-generated images **entire
 - Every analyzed image gets a visible badge with a confidence score (`AI 87%` / `Real 92%`) and machine-readable attributes (`data-sero-ai-prob`, `data-sero-verdict`) on the `<img>` element.
 - Images at or above the AI-confidence threshold (default **65%**) are flagged and optionally blurred (click the badge to reveal).
 - All images on a page are analyzed automatically — including below-the-fold and background-tab images — viewport-first.
+- C2PA content credentials are **cryptographically verified on-device**, not just string-matched, so a signed generative claim is decisive and a forged one is not.
 - After the one-time model install, Sero works fully offline.
 
 ## How it works
@@ -14,6 +15,7 @@ Sero is a Manifest V3 Chrome extension that detects AI-generated images **entire
 | Discovery | content script | Finds every `<img>` ≥ 64px, watches DOM mutations & lazy loads |
 | Fetch | service worker | Downloads the image bytes using extension host permissions (no cookies) |
 | Provenance scan | offscreen document | Byte-level scan for C2PA manifests, XMP `trainedAlgorithmicMedia`, Stable-Diffusion/ComfyUI/NovelAI PNG chunks, camera EXIF |
+| Provenance verification | offscreen document | When a C2PA manifest is present, verify it cryptographically with the Content Authenticity Initiative's own library (offline) and read its `digitalSourceType` |
 | Inference | offscreen document | ONNX image classifier(s) via onnxruntime-web (WASM SIMD, threaded); calibrated ensemble of logits |
 | Verdict | content script | Badge + optional blur; confidence = calibrated P(AI-generated) |
 
@@ -106,6 +108,31 @@ npm run stage-models                            # copy exported weights into the
 5. Browse. Badges appear on analyzed images; the toolbar popup shows per-page stats, threshold, and blur settings.
 
 Optional: enable "Allow access to file URLs" in the extension details if you want `file://` pages analyzed.
+
+## Verified provenance
+
+Most detectors in this space treat metadata as a hint: they search the raw
+bytes for a marker such as `trainedAlgorithmicMedia` and trust whatever they
+find. That is forgeable by writing one string into any file, and it cannot
+distinguish a signed camera capture from a signed generative render.
+
+Sero verifies instead. When the byte scan sees a C2PA marker, the manifest is
+checked with [c2pa-js](https://github.com/contentauth/c2pa-js) (MIT, the
+Content Authenticity Initiative reference implementation) inside the offscreen
+document, and the IPTC `digitalSourceType` assertion decides the outcome:
+
+| Manifest says | Sero does | Why |
+|---|---|---|
+| `trainedAlgorithmicMedia` / `compositeWith…`, signature valid | reports AI, 0.99, skips inference | nobody forges a manifest accusing their own image of being generated |
+| `digitalCapture` / film, signature valid | real-leaning prior, still runs the models | without a trust list a signature proves consistency, not signer identity — a self-signed "shot on a camera" claim must not launder a generated image |
+| `algorithmicMedia` | runs the models normally | procedural output (a gradient, a chart, a CGI render) is not what this detector reports |
+| signature invalid, or manifest unreadable | runs the models normally | an unverifiable manifest is treated as absent, never as evidence |
+
+Remote manifest fetching and OCSP are **disabled explicitly** — the SDK enables
+both by default, and either would be a network call after setup. This is
+enforced by a test rather than a promise: `node bench/offline-audit.mjs <dir>`
+records every request from every extension context while analyzing a folder and
+fails if anything but the image URLs themselves is contacted.
 
 ## Evaluation notes
 

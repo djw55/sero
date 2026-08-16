@@ -44,6 +44,7 @@ parameters other than format conversion and quantization.
 | Component | Source | License |
 |---|---|---|
 | `extension/vendor/ort/` | [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.22 | [MIT](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) |
+| `extension/vendor/c2pa/` | [c2pa-js](https://github.com/contentauth/c2pa-js) 0.30.17 (Content Authenticity Initiative), incl. `@contentauth/toolkit` WASM | [MIT](https://github.com/contentauth/c2pa-js/blob/main/LICENSE) |
 
 ## Benchmark data (not redistributed)
 

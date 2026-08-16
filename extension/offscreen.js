@@ -80,6 +80,88 @@ function ensureInit(onProgress) {
   return Engine.ready;
 }
 
+// ---------- C2PA provenance verification ----------
+// A byte-level marker scan can be spoofed by writing "trainedAlgorithmicMedia"
+// into any file's metadata, and it cannot tell a signed camera capture from a
+// signed generative render. This verifies the manifest cryptographically with
+// the Content Authenticity Initiative's own library, entirely on-device: no
+// network, no trust-list fetch. Any failure falls through to the classifiers.
+const C2PA = { ready: null, sdk: null, failed: false };
+
+// IPTC digitalSourceType values. Only the *trained*-model ones mean
+// "AI-generated": plain `algorithmicMedia` denotes procedural output (a
+// gradient, a chart, a CGI render), which is not what this detector reports,
+// so it is deliberately absent here.
+const AI_SOURCE_TYPES = ['trainedalgorithmicmedia', 'compositewithtrainedalgorithmicmedia'];
+const CAPTURE_SOURCE_TYPES = ['digitalcapture', 'negativefilm', 'positivefilm'];
+
+async function c2paSdk() {
+  if (C2PA.failed) return null;
+  if (!C2PA.ready) {
+    C2PA.ready = (async () => {
+      const mod = await import('./vendor/c2pa/c2pa.esm.min.js');
+      return await mod.createC2pa({
+        wasmSrc: chrome.runtime.getURL('vendor/c2pa/toolkit_bg.wasm'),
+        workerSrc: chrome.runtime.getURL('vendor/c2pa/c2pa.worker.min.js'),
+        // The SDK fetches cloud-stored manifests and OCSP responses by
+        // DEFAULT. Both are network calls, which this extension does not make
+        // after setup — every one of these must stay false.
+        fetchRemoteManifests: false,
+        settings: {
+          verify: { remoteManifestFetch: false, ocspFetch: false }
+        }
+      });
+    })().catch((e) => {
+      console.warn('[sero] c2pa init failed, provenance verification disabled:', e);
+      C2PA.failed = true;
+      return null;
+    });
+  }
+  C2PA.sdk = await C2PA.ready;
+  return C2PA.sdk;
+}
+
+/**
+ * @returns {Promise<null | {verdict: 'ai'|'capture', generator: string}>}
+ *   null when there is no valid manifest, or when validation reports errors —
+ *   an unverifiable manifest is treated as absent rather than as evidence.
+ */
+async function verifyC2pa(blob) {
+  const sdk = await c2paSdk();
+  if (!sdk) return null;
+  try {
+    const { manifestStore } = await sdk.read(blob);
+    if (!manifestStore || !manifestStore.activeManifest) return null;
+    // Signature/hash failures mean the bytes do not match what was signed.
+    const errors = (manifestStore.validationStatus || []).filter((s) => s.code && !/^info/i.test(s.code));
+    if (errors.length) return null;
+
+    const active = manifestStore.activeManifest;
+    const generator = String(active.claimGenerator || '').split('(')[0].trim();
+    const assertions = active.assertions?.data || active.assertions || [];
+    let sourceType = '';
+    for (const a of assertions) {
+      const label = String(a.label || '').toLowerCase();
+      if (label.includes('actions')) {
+        for (const action of (a.data?.actions || [])) {
+          const dst = String(action.digitalSourceType || '').toLowerCase();
+          if (dst) sourceType = dst;
+        }
+      } else if (label.includes('depthmap') || label.includes('exif')) {
+        continue;
+      }
+      const dst = String(a.data?.digitalSourceType || '').toLowerCase();
+      if (dst) sourceType = dst;
+    }
+    if (AI_SOURCE_TYPES.some((t) => sourceType.includes(t))) return { verdict: 'ai', generator };
+    if (CAPTURE_SOURCE_TYPES.some((t) => sourceType.includes(t))) return { verdict: 'capture', generator };
+    return null;
+  } catch (e) {
+    console.warn('[sero] c2pa read failed:', e);
+    return null;
+  }
+}
+
 // ---------- fetching ----------
 async function getImageBlob(msg) {
   if (!msg.dataUrl) throw new Error('no image data');
@@ -114,8 +196,24 @@ async function runModel(m, bitmap) {
 
 async function analyzeBytes(bytes, blob) {
   const meta = SeroMetadata.scan(bytes);
-  // a generator marker (C2PA / XMP / SD PNG chunks) is decisive on its own —
-  // skip inference entirely
+
+  // Verified provenance, with a deliberate asymmetry. A signed generative
+  // claim is decisive: nobody forges a manifest to accuse their own image of
+  // being AI. A signed *capture* claim is only a prior, because without a
+  // trust list a signature proves internal consistency, not signer identity —
+  // so a self-signed "shot on a camera" claim could otherwise launder a
+  // generated image straight past the classifiers.
+  let capture = null;
+  if (meta.c2pa) {
+    const verified = await verifyC2pa(blob);
+    if (verified?.verdict === 'ai') {
+      return { prob: 0.99, via: `c2pa:${verified.generator || 'generative'}`, perModel: {}, perModelRaw: {} };
+    }
+    if (verified?.verdict === 'capture') capture = verified;
+  }
+
+  // Unsigned generator metadata (SD/ComfyUI PNG chunks, XMP tags). Strong but
+  // forgeable, so it stops short of the certainty a verified manifest earns.
   if (meta.aiMarker) {
     return { prob: 0.98, via: `metadata:${meta.aiMarker}`, perModel: {}, perModelRaw: {} };
   }
@@ -137,7 +235,12 @@ async function analyzeBytes(bytes, blob) {
     let prob = sigmoid(zsum / (wsum || 1));
 
     let via = 'model';
-    if (meta.cameraExif && prob < 0.9) {
+    if (capture) {
+      // signed capture claim: a stronger real-lean prior than bare EXIF, but
+      // still only a prior — see the asymmetry note above
+      prob = sigmoid(logit(prob) - 2.0);
+      via = `model+c2pa-capture:${capture.generator || 'camera'}`;
+    } else if (meta.cameraExif && prob < 0.9) {
       // genuine camera EXIF is a real-lean prior
       prob = sigmoid(logit(prob) - 1.0);
       via = 'model+exif';

@@ -6,12 +6,13 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node scripts/vendor-ort.mjs",
+    "build": "node scripts/vendor-ort.mjs && node scripts/vendor-c2pa.mjs",
     "fetch-models": "node scripts/fetch-models.mjs",
     "stage-models": "node scripts/stage-models.mjs",
     "test": "node scripts/e2e-test.mjs"
   },
   "devDependencies": {
+    "c2pa": "^0.30.17",
     "onnxruntime-web": "1.22.0",
     "puppeteer-core": "^25.6.0"
   }
