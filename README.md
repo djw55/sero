@@ -65,7 +65,13 @@ running the models, and results are cached by URL. One-time model download is
 223 MB. See [HEADTOHEAD.md](HEADTOHEAD.md) for the same protocol applied to
 competing local detectors.
 
-Reproduce the fit: `bench/degrade.py` builds the delivery variants,
+Reproduce the fit: the per-image captures behind every number above are
+committed under [`bench/captures/`](bench/captures/) with row-level sampler
+manifests — `cd bench/captures && python ../fit-stack.py` re-derives the
+shipped configuration from a fresh clone (independently verified on a second
+machine; all eight slices matched to the decimal). To regenerate from the
+source datasets instead: `bench/sample-h2h.mjs` draws the sets,
+`bench/degrade.py` builds the delivery variants,
 `bench/sero-folder-bench.mjs --out cal<slice>/passive4.json` captures
 per-model scores for each slice (the fit scripts glob
 `cal*/passive4*.json`), `bench/fit-stack.py` fits the stacker and

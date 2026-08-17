@@ -101,3 +101,9 @@ Per-image scores for every run are written as JSON next to each set
 sets; calibration sets use
 `--seed 7654321 --exclude <eval-set>/manifest.json` for row-level
 disjointness from the evaluation images.
+
+The captures behind the table above are committed under
+[`bench/captures/`](bench/captures/), together with the sampler's row-level
+manifests. The full pipeline was regenerated from scratch on a second machine
+(2026-08-17): all eight Sero slices reproduced to the decimal, and refitting
+on the captures' raw scores re-derived the shipped ensemble configuration.

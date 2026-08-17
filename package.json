@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "c2pa": "^0.30.17",
+    "hyparquet": "^1.28.2",
     "onnxruntime-web": "1.22.0",
     "puppeteer-core": "^25.6.0"
   }

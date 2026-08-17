@@ -1,0 +1,1007 @@
+[
+ {
+  "file": "ai/00000.png",
+  "row": 250,
+  "generator": "halfmoon-4-4-25"
+ },
+ {
+  "file": "ai/00001.png",
+  "row": 251,
+  "generator": "aurora-20-1-25"
+ },
+ {
+  "file": "ai/00002.jpg",
+  "row": 252,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00000.jpg",
+  "row": 253,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00001.jpg",
+  "row": 254,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00002.jpg",
+  "row": 255,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00003.jpg",
+  "row": 256,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00004.jpg",
+  "row": 257,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00003.jpg",
+  "row": 258,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00005.jpg",
+  "row": 259,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00006.jpg",
+  "row": 260,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00007.jpg",
+  "row": 261,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00004.png",
+  "row": 262,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "real/00008.jpg",
+  "row": 263,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00009.jpg",
+  "row": 264,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00010.jpg",
+  "row": 265,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00005.png",
+  "row": 266,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00011.jpg",
+  "row": 267,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00012.jpg",
+  "row": 268,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00006.jpg",
+  "row": 269,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00013.jpg",
+  "row": 270,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00014.jpg",
+  "row": 271,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00015.jpg",
+  "row": 272,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00007.jpg",
+  "row": 273,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00016.jpg",
+  "row": 274,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00017.jpg",
+  "row": 275,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00008.jpg",
+  "row": 276,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00009.jpg",
+  "row": 277,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00018.jpg",
+  "row": 278,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00019.jpg",
+  "row": 279,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00020.jpg",
+  "row": 280,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00021.jpg",
+  "row": 281,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00010.png",
+  "row": 282,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "real/00022.jpg",
+  "row": 283,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00023.jpg",
+  "row": 284,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00011.jpg",
+  "row": 285,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00024.jpg",
+  "row": 286,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00025.jpg",
+  "row": 287,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00012.jpg",
+  "row": 288,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "real/00026.jpg",
+  "row": 289,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00013.jpg",
+  "row": 290,
+  "generator": "veo-3"
+ },
+ {
+  "file": "real/00027.jpg",
+  "row": 291,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00028.jpg",
+  "row": 292,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00029.jpg",
+  "row": 293,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00014.png",
+  "row": 294,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00030.jpg",
+  "row": 295,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00015.jpg",
+  "row": 296,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "real/00031.jpg",
+  "row": 297,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00016.png",
+  "row": 298,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "real/00032.jpg",
+  "row": 299,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00017.jpg",
+  "row": 650,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00018.jpg",
+  "row": 651,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00033.jpg",
+  "row": 652,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00019.png",
+  "row": 653,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "ai/00020.jpg",
+  "row": 654,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00034.jpg",
+  "row": 655,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00021.jpg",
+  "row": 656,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00035.jpg",
+  "row": 657,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00022.jpg",
+  "row": 658,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00036.jpg",
+  "row": 659,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00037.jpg",
+  "row": 660,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00038.jpg",
+  "row": 661,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00023.jpg",
+  "row": 662,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00039.jpg",
+  "row": 663,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00024.png",
+  "row": 664,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "ai/00025.jpg",
+  "row": 665,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00026.jpg",
+  "row": 666,
+  "generator": "recraft-v3"
+ },
+ {
+  "file": "ai/00027.jpg",
+  "row": 667,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00040.jpg",
+  "row": 668,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00028.jpg",
+  "row": 669,
+  "generator": "seedream-v5.0"
+ },
+ {
+  "file": "real/00041.jpg",
+  "row": 670,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00029.jpg",
+  "row": 671,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00042.jpg",
+  "row": 672,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00030.jpg",
+  "row": 673,
+  "generator": "wan-video-2.5"
+ },
+ {
+  "file": "ai/00031.jpg",
+  "row": 674,
+  "generator": "recraft-v3"
+ },
+ {
+  "file": "ai/00032.jpg",
+  "row": 675,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00033.jpg",
+  "row": 676,
+  "generator": "seedream-v5.0"
+ },
+ {
+  "file": "real/00043.jpg",
+  "row": 677,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00044.jpg",
+  "row": 678,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00045.jpg",
+  "row": 679,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00046.jpg",
+  "row": 680,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00047.jpg",
+  "row": 681,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00048.jpg",
+  "row": 682,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00034.jpg",
+  "row": 683,
+  "generator": "veo-3"
+ },
+ {
+  "file": "real/00049.jpg",
+  "row": 684,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00050.jpg",
+  "row": 685,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00051.jpg",
+  "row": 686,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00052.jpg",
+  "row": 687,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00035.jpg",
+  "row": 688,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00036.png",
+  "row": 689,
+  "generator": "recraft-v2"
+ },
+ {
+  "file": "ai/00037.png",
+  "row": 690,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00038.jpg",
+  "row": 691,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00039.jpg",
+  "row": 692,
+  "generator": "wan-video-2.5"
+ },
+ {
+  "file": "real/00053.jpg",
+  "row": 693,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00054.jpg",
+  "row": 694,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00055.jpg",
+  "row": 695,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00040.jpg",
+  "row": 696,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00041.jpg",
+  "row": 697,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00042.png",
+  "row": 698,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "real/00056.jpg",
+  "row": 699,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00057.jpg",
+  "row": 1150,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00058.jpg",
+  "row": 1151,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00043.jpg",
+  "row": 1152,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00059.jpg",
+  "row": 1153,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00044.jpg",
+  "row": 1154,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00060.jpg",
+  "row": 1155,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00061.jpg",
+  "row": 1156,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00062.jpg",
+  "row": 1157,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00045.jpg",
+  "row": 1158,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00063.jpg",
+  "row": 1159,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00064.jpg",
+  "row": 1160,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00046.jpg",
+  "row": 1161,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00065.jpg",
+  "row": 1162,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00066.jpg",
+  "row": 1163,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00067.jpg",
+  "row": 1164,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00068.jpg",
+  "row": 1165,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00047.jpg",
+  "row": 1166,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00048.jpg",
+  "row": 1167,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00069.jpg",
+  "row": 1168,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00049.jpg",
+  "row": 1169,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00070.jpg",
+  "row": 1170,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00071.jpg",
+  "row": 1171,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00072.jpg",
+  "row": 1172,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00050.jpg",
+  "row": 1173,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00051.png",
+  "row": 1174,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "real/00073.jpg",
+  "row": 1175,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00074.jpg",
+  "row": 1176,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00052.jpg",
+  "row": 1177,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00075.jpg",
+  "row": 1178,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00076.jpg",
+  "row": 1179,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00053.jpg",
+  "row": 1180,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00077.jpg",
+  "row": 1181,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00078.jpg",
+  "row": 1182,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00054.jpg",
+  "row": 1183,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00079.jpg",
+  "row": 1184,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00080.jpg",
+  "row": 1185,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00081.jpg",
+  "row": 1186,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00055.jpg",
+  "row": 1187,
+  "generator": "veo-3"
+ },
+ {
+  "file": "real/00082.jpg",
+  "row": 1188,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00083.jpg",
+  "row": 1189,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00056.jpg",
+  "row": 1190,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00084.jpg",
+  "row": 1191,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00057.jpg",
+  "row": 1192,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00058.png",
+  "row": 1193,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00085.jpg",
+  "row": 1194,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00059.jpg",
+  "row": 1195,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00086.jpg",
+  "row": 1196,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00087.jpg",
+  "row": 1197,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00060.png",
+  "row": 1198,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "ai/00061.jpg",
+  "row": 1199,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00088.jpg",
+  "row": 1100,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00062.jpg",
+  "row": 1101,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "real/00089.jpg",
+  "row": 1102,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00090.jpg",
+  "row": 1103,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00063.jpg",
+  "row": 1104,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00091.jpg",
+  "row": 1105,
+  "generator": "docci"
+ },
+ {
+  "file": "real/00092.jpg",
+  "row": 1106,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00093.jpg",
+  "row": 1107,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00094.jpg",
+  "row": 1108,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00064.jpg",
+  "row": 1109,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00065.jpg",
+  "row": 1110,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "real/00095.jpg",
+  "row": 1111,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00066.jpg",
+  "row": 1112,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "real/00096.jpg",
+  "row": 1113,
+  "generator": "imagenet"
+ },
+ {
+  "file": "real/00097.jpg",
+  "row": 1114,
+  "generator": "imagenet"
+ },
+ {
+  "file": "ai/00067.png",
+  "row": 1115,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "real/00098.jpg",
+  "row": 1116,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00068.png",
+  "row": 1117,
+  "generator": "illustrious"
+ },
+ {
+  "file": "real/00099.jpg",
+  "row": 1118,
+  "generator": "docci"
+ },
+ {
+  "file": "ai/00069.jpg",
+  "row": 1120,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00070.jpg",
+  "row": 1121,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00071.jpg",
+  "row": 1124,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00072.png",
+  "row": 1126,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "ai/00073.jpg",
+  "row": 1128,
+  "generator": "veo-3"
+ },
+ {
+  "file": "ai/00074.jpg",
+  "row": 1129,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00075.jpg",
+  "row": 1130,
+  "generator": "veo-3"
+ },
+ {
+  "file": "ai/00076.png",
+  "row": 1131,
+  "generator": "aurora-20-1-25"
+ },
+ {
+  "file": "ai/00077.jpg",
+  "row": 1133,
+  "generator": "wan-video-2.5"
+ },
+ {
+  "file": "ai/00078.jpg",
+  "row": 1135,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00079.jpg",
+  "row": 1138,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00080.jpg",
+  "row": 1140,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00081.jpg",
+  "row": 1142,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00082.png",
+  "row": 1143,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "ai/00083.jpg",
+  "row": 1144,
+  "generator": "veo-3"
+ },
+ {
+  "file": "ai/00084.jpg",
+  "row": 1148,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00085.jpg",
+  "row": 1149,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00086.jpg",
+  "row": 552,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00087.jpg",
+  "row": 553,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00088.jpg",
+  "row": 554,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00089.jpg",
+  "row": 556,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00090.png",
+  "row": 557,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00091.jpg",
+  "row": 559,
+  "generator": "illustrious"
+ },
+ {
+  "file": "ai/00092.png",
+  "row": 563,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00093.png",
+  "row": 565,
+  "generator": "midjourney-7"
+ },
+ {
+  "file": "ai/00094.jpg",
+  "row": 567,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00095.jpg",
+  "row": 568,
+  "generator": "z-image-turbo"
+ },
+ {
+  "file": "ai/00096.png",
+  "row": 569,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "ai/00097.jpg",
+  "row": 571,
+  "generator": "gpt-image-1.5"
+ },
+ {
+  "file": "ai/00098.jpg",
+  "row": 572,
+  "generator": "flux.2-klein-9b"
+ },
+ {
+  "file": "ai/00099.jpg",
+  "row": 574,
+  "generator": "z-image-turbo"
+ },
+ {
+  "seed": 1234567,
+  "source": "openfake_core_test.parquet",
+  "excluded": 0
+ }
+]

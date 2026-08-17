@@ -11,3 +11,4 @@ extension/models/*/model*.onnx
 chrome/
 demo-frames/
 demo.mp4
+bench/h2h/
