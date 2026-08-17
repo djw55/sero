@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sero \u2014 Local AI Image Detector",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "description": "Detects AI-generated images entirely on-device. No cloud, no servers \u2014 WebGPU/WASM inference inside your browser.",
   "minimum_chrome_version": "121",
   "permissions": [
@@ -30,7 +30,8 @@
         "content.css"
       ],
       "run_at": "document_idle",
-      "all_frames": false
+      "all_frames": true,
+      "match_about_blank": true
     }
   ],
   "action": {

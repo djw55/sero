@@ -1,6 +1,8 @@
 // Run Sero's shipping engine (extension sw -> offscreen ONNX ensemble) over a
 // labeled ai/ real/ folder tree, and report balanced accuracy at the 0.65
-// displayed threshold. Usage: node sero-bench.mjs <folder>
+// displayed threshold. Usage: node sero-folder-bench.mjs <folder> [--out file.json]
+// Per-image scores (incl. perModelRaw for fit-stack.py/loco.py) are written to
+// <folder>/sero-results.json, or to --out when given.
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
@@ -11,7 +13,10 @@ import { dirname } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const SERO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const root = resolve(process.argv[2]);
+const argv = process.argv.slice(2);
+const outIdx = argv.indexOf('--out');
+const outFile = outIdx >= 0 ? resolve(argv.splice(outIdx, 2)[1]) : null;
+const root = resolve(argv[0]);
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 const samples = [];
@@ -110,7 +115,7 @@ try {
   console.log(`AI recall:   ${(aiRecall * 100).toFixed(1)}% (${ai.length})`);
   console.log(`Real recall: ${(realRecall * 100).toFixed(1)}% (${real.length})`);
   console.log(`Balanced accuracy: ${((aiRecall + realRecall) / 2 * 100).toFixed(1)}%`);
-  await writeFile(join(root, 'sero-results.json'), JSON.stringify(results, null, 1));
+  await writeFile(outFile || join(root, 'sero-results.json'), JSON.stringify(results, null, 1));
 } finally {
   await browser.close();
   server.close();

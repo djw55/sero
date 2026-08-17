@@ -1,5 +1,6 @@
 {
-  "combine": "mean-logit (stacker fitted across domain x delivery-condition slices)",
+  "combine": "mean-logit (stacker fitted across domain x delivery-condition slices); fusionBias is the stacker intercept, kept separate so a missing member cannot drop it",
+  "fusionBias": 11.4462,
   "models": [
     {
       "key": "ateeqq-siglip2",
@@ -12,7 +13,7 @@
       "weight": 1,
       "calib": {
         "a": 0.102,
-        "b": 11.4462
+        "b": 0.0
       },
       "disabled": false,
       "inputName": "pixel_values",

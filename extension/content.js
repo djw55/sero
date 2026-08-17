@@ -221,17 +221,25 @@
   async function processImage(img, entry) {
     const src = img.currentSrc;
     entry.analyzedSrc = src;
-    const payload = { url: bestAnalysisSrc(img), pageUrl: location.href };
+    // key by the rendered source so the cache hits across the fallback chain
+    const payload = { url: bestAnalysisSrc(img), key: src, pageUrl: location.href };
     const scheme = payload.url.split(':', 1)[0].toLowerCase();
     if (scheme === 'blob' || scheme === 'data' || scheme === 'file' || scheme === 'filesystem') {
       const dataUrl = extractDataUrl(img);
-      if (dataUrl) { payload.dataUrl = dataUrl; delete payload.url; payload.key = src; }
+      if (dataUrl) { payload.dataUrl = dataUrl; delete payload.url; }
     }
     ensureBadge(img, entry);
-    const resp = await analyzeRequest(payload);
+    let resp = await analyzeRequest(payload);
     // the element may have been reset (src swap) while we were waiting
     if (state.tracked.get(img) !== entry) return;
     if (!img.isConnected) { entry.badge?.remove(); state.tracked.delete(img); return; }
+    // the largest srcset candidate can fail (404, too large) where the
+    // rendered source is fine — fall back to what the page actually shows
+    if (!(resp && resp.ok) && payload.url && payload.url !== src) {
+      resp = await analyzeRequest({ url: src, key: src, pageUrl: location.href });
+      if (state.tracked.get(img) !== entry) return;
+      if (!img.isConnected) { entry.badge?.remove(); state.tracked.delete(img); return; }
+    }
     if (resp && resp.ok && typeof resp.prob === 'number') {
       entry.status = 'done';
       entry.prob = resp.prob;
@@ -255,6 +263,7 @@
         }
       }
       entry.status = 'error';
+      entry.errorAt = Date.now();
       img.dataset.seroError = (resp && resp.error) || 'analysis failed';
       if (entry.badge) { entry.badge.remove(); entry.badge = null; }
     }
@@ -382,6 +391,15 @@
       else if ((entry.status === 'done' || entry.status === 'error') && srcChanged(img)) {
         resetAndRetrack(img);
       }
+      // errored images get bounded retries: transient failures (engine cold
+      // start, fetch hiccups) must not leave an image permanently unscored
+      else if (entry.status === 'error' && (entry.errorRetries || 0) < 2 &&
+               Date.now() - (entry.errorAt || 0) > 5000) {
+        const retries = (entry.errorRetries || 0) + 1;
+        resetAndRetrack(img);
+        const fresh = state.tracked.get(img);
+        if (fresh) fresh.errorRetries = retries;
+      }
     }
   }, 2000);
 
@@ -392,7 +410,7 @@
     if (!state.settings.enabled) return;
     scanAll();
     mo.observe(document.documentElement, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset']
+      childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset', 'sizes']
     });
   });
 })();

@@ -127,11 +127,12 @@ function cachePut(key, val) {
 }
 
 // ---------- per-tab stats for the popup badge ----------
-const tabStats = new Map(); // tabId -> {analyzed, flagged}
+const tabStats = new Map(); // tabId -> Map(frameId -> {analyzed, flagged})
 
 function updateBadge(tabId) {
-  const s = tabStats.get(tabId);
-  const n = s ? s.flagged : 0;
+  let n = 0;
+  const frames = tabStats.get(tabId);
+  if (frames) for (const s of frames.values()) n += s.flagged;
   chrome.action.setBadgeText({ tabId, text: n > 0 ? String(n) : '' }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ tabId, color: '#c42032' }).catch(() => {});
 }
@@ -151,7 +152,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         if (msg.dataUrl && msg.dataUrl.length > MAX_DATAURL_CHARS) throw new Error('image too large');
         const dataUrl = msg.dataUrl || await fetchAsDataUrl(msg.url);
         await ensureOffscreen();
-        const resp = await offscreenCall({ t: 'analyze', dataUrl, key });
+        // generous timeout: the first analyze also pays the engine cold start
+        // (223 MB of weights + wasm compile), which can exceed a minute on a
+        // slow disk — timing out would strand early images as errors
+        const resp = await offscreenCall({ t: 'analyze', dataUrl, key }, 180000);
         if (resp && resp.ok && key) cachePut(key, resp);
         sendResponse(resp);
       } catch (e) {
@@ -162,7 +166,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.t === 'pageStats' && sender.tab) {
-    tabStats.set(sender.tab.id, { analyzed: msg.stats.analyzed, flagged: msg.stats.flagged });
+    // content runs in every frame; keep per-frame stats so an iframe's report
+    // doesn't clobber the main document's count
+    let frames = tabStats.get(sender.tab.id);
+    if (!frames) { frames = new Map(); tabStats.set(sender.tab.id, frames); }
+    frames.set(sender.frameId ?? 0, { analyzed: msg.stats.analyzed, flagged: msg.stats.flagged });
     updateBadge(sender.tab.id);
     sendResponse({ ok: true });
     return false;

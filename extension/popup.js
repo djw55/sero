@@ -48,7 +48,9 @@ $('showReal').addEventListener('change', (e) => { settings.showRealBadges = e.ta
 async function refreshStats() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return;
-  chrome.tabs.sendMessage(tab.id, { t: 'getPageStats' }, (resp) => {
+  // content runs in all frames; pin to the top document so an iframe's
+  // (usually empty) stats can't win the response race
+  chrome.tabs.sendMessage(tab.id, { t: 'getPageStats' }, { frameId: 0 }, (resp) => {
     if (chrome.runtime.lastError || !resp) return;
     $('analyzed').textContent = String(resp.analyzed);
     $('flagged').textContent = String(resp.flagged);

@@ -1,13 +1,34 @@
 // Sample balanced ai/real image sets from HF parquet shards into folder trees.
-// Usage: node sample.mjs <parquet> <outdir> <perClass> <dataset: openfake|tinygen>
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+// Usage: node sample-h2h.mjs <parquet> <outdir> <perClass> <dataset: openfake|tinygen>
+//          [--seed N] [--exclude manifest.json[,manifest.json...]]
+// --seed     PRNG seed (default 1234567; evaluation sets use the default,
+//            calibration sets use 7654321)
+// --exclude  manifests of previously sampled sets from the SAME parquet;
+//            their rows are skipped, enforcing row-level disjointness rather
+//            than relying on seed separation alone
+import { mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { asyncBufferFromFile, parquetReadObjects, parquetMetadataAsync } from 'hyparquet';
 
-const [, , srcArg, outArg, perClassArg, kind] = process.argv;
+const positional = [];
+const flags = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === '--seed') flags.seed = Number(process.argv[++i]);
+  else if (a === '--exclude') flags.exclude = process.argv[++i];
+  else positional.push(a);
+}
+const [srcArg, outArg, perClassArg, kind] = positional;
 const src = resolve(srcArg);
 const out = resolve(outArg);
 const perClass = Number(perClassArg || 200);
+
+const excludedRows = new Set();
+for (const m of (flags.exclude ? flags.exclude.split(',') : [])) {
+  const rows = JSON.parse(await readFile(resolve(m), 'utf8'));
+  for (const r of rows) if (Number.isInteger(r.row)) excludedRows.add(r.row);
+}
+if (excludedRows.size) console.log(`excluding ${excludedRows.size} rows from ${flags.exclude}`);
 
 const file = await asyncBufferFromFile(src);
 const meta = await parquetMetadataAsync(file);
@@ -15,7 +36,8 @@ const numRows = Number(meta.num_rows);
 console.log(`${src}: ${numRows} rows`);
 
 // Deterministic PRNG so runs are reproducible
-let seed = 1234567;
+let seed = flags.seed || 1234567;
+const seedUsed = seed;
 const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
 function classify(row) {
@@ -56,6 +78,7 @@ for (const start of starts) {
     file, rowStart: start, rowEnd: Math.min(start + WINDOW, numRows), utf8: false
   });
   for (let k = 0; k < rows.length; k++) {
+    if (excludedRows.has(start + k)) continue;
     const row = rows[k];
     const c = classify(row);
     if (!c || counts[c.cls] >= perClass) continue;
@@ -68,5 +91,7 @@ for (const start of starts) {
   }
   if ((counts.ai + counts.real) % 100 < WINDOW / 10) process.stdout.write(`\r ai=${counts.ai} real=${counts.real} `);
 }
+// provenance trailer (no `row` field, so --exclude readers skip it)
+manifest.push({ seed: seedUsed, source: src, excluded: excludedRows.size });
 await writeFile(`${out}/manifest.json`, JSON.stringify(manifest, null, 1));
-console.log(`\ndone: ai=${counts.ai} real=${counts.real} -> ${out}`);
+console.log(`\ndone: ai=${counts.ai} real=${counts.real} seed=${seedUsed} -> ${out}`);

@@ -34,7 +34,9 @@ The first two members and their calibration were chosen on a 4,800-image local b
 
 The fourth member (and the fusion that combines all four) was fitted with a
 linear stacker over per-model logits. Fitting data was 2,400 images drawn by a
-seeded sampler with row-level exclusion of every evaluation image, spanning
+seeded sampler, seed-disjoint from every evaluation set (the sampler's
+`--exclude` flag additionally enforces row-level disjointness against the
+evaluation manifests for any refit), spanning
 two disjoint domains — GenImage-era generators (Tiny-GenImage) and modern
 in-the-wild images (OpenFake) — each crossed with delivery pipelines
 (clean, JPEG q60, ≤512 px + JPEG q40, WebP q80). The objective is the **worst**
@@ -64,11 +66,17 @@ running the models, and results are cached by URL. One-time model download is
 competing local detectors.
 
 Reproduce the fit: `bench/degrade.py` builds the delivery variants,
-`bench/sero-folder-bench.mjs` captures per-model scores, `bench/fit-stack.py`
-fits the stacker and `bench/loco.py` runs the leave-one-slice-out check.
+`bench/sero-folder-bench.mjs --out cal<slice>/passive4.json` captures
+per-model scores for each slice (the fit scripts glob
+`cal*/passive4*.json`), `bench/fit-stack.py` fits the stacker and
+`bench/loco.py` runs the leave-one-slice-out check.
 Fits must use the `perModelRaw` scores the engine reports — fitting against
 already-calibrated scores and installing the result as a replacement silently
-drops the calibration in effect at capture time.
+drops the calibration in effect at capture time. The fit scripts now refuse
+captures that lack raw scores rather than silently falling back. The fitted
+intercept is stored as a top-level `fusionBias` in `models/manifest.json`
+(not folded into any member's calibration), so a member that fails to load
+abstains without dragging the operating point.
 
 ## Build from source
 
@@ -124,14 +132,27 @@ document, and the IPTC `digitalSourceType` assertion decides the outcome:
 | Manifest says | Sero does | Why |
 |---|---|---|
 | `trainedAlgorithmicMedia` / `compositeWith…`, signature valid | reports AI, 0.99, skips inference | nobody forges a manifest accusing their own image of being generated |
-| `digitalCapture` / film, signature valid | real-leaning prior, still runs the models | without a trust list a signature proves consistency, not signer identity — a self-signed "shot on a camera" claim must not launder a generated image |
+| `digitalCapture` / film, signature valid | real-leaning prior (−1.5 logits, applied only when the ensemble is below 90%), still runs the models | without a trust list a signature proves consistency, not signer identity — a self-signed "shot on a camera" claim must not launder a generated image, and must never override a confident AI verdict |
 | `algorithmicMedia` | runs the models normally | procedural output (a gradient, a chart, a CGI render) is not what this detector reports |
 | signature invalid, or manifest unreadable | runs the models normally | an unverifiable manifest is treated as absent, never as evidence |
+
+When a manifest is present but does not verify, the byte scanner's
+C2PA-derived markers (`trainedAlgorithmicMedia` and friends *inside the
+manifest bytes*) are suppressed too — otherwise writing that one string into
+any file would still force an AI verdict through the back door, which is
+exactly the forgeable shortcut verification exists to close. Generator
+metadata that is independent of C2PA (Stable Diffusion `parameters` chunks,
+ComfyUI workflows) still short-circuits, since it is a different signal, not
+a failed manifest re-read. A generative claim in a *valid* manifest also
+takes precedence over any capture claim in the same manifest, regardless of
+assertion order.
 
 Remote manifest fetching and OCSP are **disabled explicitly** — the SDK enables
 both by default, and either would be a network call after setup. This is
 enforced by a test rather than a promise: `node bench/offline-audit.mjs <dir>`
-records every request from every extension context while analyzing a folder and
+records every request from every attachable extension context — pages, the
+service worker, the offscreen document, and worker threads (the C2PA worker,
+ort-web's WASM thread pool) — while analyzing a folder and
 fails if anything but the image URLs themselves is contacted.
 
 ## Evaluation notes
@@ -139,6 +160,9 @@ fails if anything but the image URLs themselves is contacted.
 - Confidence displayed is calibrated **P(AI-generated)**; an image counts as "AI" when `confidence ≥ 0.65` (the popup slider changes only the UI flagging, not the reported score).
 - Machine-readable results per image: `img.dataset.seroAiProb` (0–1 string), `img.dataset.seroVerdict` (`ai`/`real`).
 - After the initial weight download the extension contacts no servers of its own — no cloud APIs, no telemetry. To analyze a page it re-fetches each image once from its original host (cookie-less, via the service worker); image bytes never go anywhere else.
+- Images inside iframes are analyzed too (the content script runs in all frames); the toolbar badge aggregates across frames.
+- Transient failures self-heal: an image whose analysis errors (engine cold start, fetch hiccup) is retried up to twice by the background sweep. If the largest `srcset` candidate fails to fetch, the rendered source is tried before falling back to canvas extraction.
+- The engine degrades instead of dying: if an ensemble member fails to load or errors at inference, it abstains (the fitted intercept and the other members keep working) rather than taking the whole detector down.
 - Known coverage limit: images that require cookies/authentication to fetch fall back to canvas pixel extraction, which only works when the image is same-origin or CORS-readable; otherwise the image is marked `data-sero-error` rather than misclassified.
 
 ## Repository layout

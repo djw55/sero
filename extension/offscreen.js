@@ -11,8 +11,10 @@ const Engine = {
   ready: null,          // Promise resolved when sessions are loaded
   models: [],           // [{ spec, session }]
   backend: 'wasm',
-  stats: { loadMs: 0, images: 0, emaMs: 0, errors: 0 },
-  manifest: null
+  stats: { loadMs: 0, images: 0, emaMs: 0, errors: 0, modelErrors: 0 },
+  manifest: null,
+  failedModels: [],     // members that failed to load — the rest keep working
+  wsumExpected: 0       // total weight of enabled members; failed ones abstain at logit 0
 };
 
 function logit(p) {
@@ -56,18 +58,37 @@ async function init(onProgress) {
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, navigator.hardwareConcurrency || 1) : 1;
   Engine.manifest = await loadManifest();
 
+  const enabled = Engine.manifest.models.filter((s) => !s.disabled);
+  Engine.wsumExpected = enabled.reduce((acc, s) => acc + (s.weight ?? 1), 0);
+
   const models = [];
-  for (const spec of Engine.manifest.models) {
-    if (spec.disabled) continue;
-    const { buf, from } = await SeroModelDB.getModelBytes(spec, onProgress);
-    const { session, backend } = await createSession(buf, spec);
-    Engine.backend = backend;
-    models.push({ spec, session, from });
-    console.log(`[sero] loaded ${spec.key} (${from}, ${backend})`);
+  const failed = [];
+  for (const spec of enabled) {
+    // one model failing must not disable the whole detector: retry once, then
+    // continue with the survivors — a missing member abstains in the fusion
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { buf, from } = await SeroModelDB.getModelBytes(spec, onProgress);
+        const { session, backend } = await createSession(buf, spec);
+        Engine.backend = backend;
+        models.push({ spec, session, from });
+        console.log(`[sero] loaded ${spec.key} (${from}, ${backend})`);
+        break;
+      } catch (e) {
+        if (attempt === 1) {
+          console.error(`[sero] model ${spec.key} failed to load, continuing without it:`, e);
+          failed.push(spec.key);
+        }
+      }
+    }
   }
   if (!models.length) throw new Error('no models available');
   Engine.models = models;
+  Engine.failedModels = failed;
   Engine.stats.loadMs = Math.round(performance.now() - t0);
+  // warm the C2PA verifier in the background so the first signed image does
+  // not stall the (serialized) analysis queue behind a multi-second SDK boot
+  void c2paSdk();
 }
 
 function ensureInit(onProgress) {
@@ -139,22 +160,24 @@ async function verifyC2pa(blob) {
     const active = manifestStore.activeManifest;
     const generator = String(active.claimGenerator || '').split('(')[0].trim();
     const assertions = active.assertions?.data || active.assertions || [];
-    let sourceType = '';
+    // Collect every digitalSourceType in the manifest. A generative claim wins
+    // over a capture claim regardless of order — otherwise a later benign
+    // action (e.g. "resized") would clobber the created-as-AI declaration.
+    const sourceTypes = [];
     for (const a of assertions) {
       const label = String(a.label || '').toLowerCase();
+      if (label.includes('depthmap') || label.includes('exif')) continue;
       if (label.includes('actions')) {
         for (const action of (a.data?.actions || [])) {
           const dst = String(action.digitalSourceType || '').toLowerCase();
-          if (dst) sourceType = dst;
+          if (dst) sourceTypes.push(dst);
         }
-      } else if (label.includes('depthmap') || label.includes('exif')) {
-        continue;
       }
       const dst = String(a.data?.digitalSourceType || '').toLowerCase();
-      if (dst) sourceType = dst;
+      if (dst) sourceTypes.push(dst);
     }
-    if (AI_SOURCE_TYPES.some((t) => sourceType.includes(t))) return { verdict: 'ai', generator };
-    if (CAPTURE_SOURCE_TYPES.some((t) => sourceType.includes(t))) return { verdict: 'capture', generator };
+    if (sourceTypes.some((s) => AI_SOURCE_TYPES.some((t) => s.includes(t)))) return { verdict: 'ai', generator };
+    if (sourceTypes.some((s) => CAPTURE_SOURCE_TYPES.some((t) => s.includes(t)))) return { verdict: 'capture', generator };
     return null;
   } catch (e) {
     console.warn('[sero] c2pa read failed:', e);
@@ -194,6 +217,11 @@ async function runModel(m, bitmap) {
   return { raw: pAI, calibrated };
 }
 
+// Byte markers that come from the C2PA manifest itself. When a manifest is
+// present but does not verify, these must be ignored — an unverifiable
+// manifest is treated as absent, never as evidence (see README table).
+const C2PA_DERIVED_MARKERS = ['c2pa-genai', 'trainedalgorithmicmedia', 'compositewithtrainedalgorithmicmedia'];
+
 async function analyzeBytes(bytes, blob) {
   const meta = SeroMetadata.scan(bytes);
 
@@ -204,12 +232,20 @@ async function analyzeBytes(bytes, blob) {
   // so a self-signed "shot on a camera" claim could otherwise launder a
   // generated image straight past the classifiers.
   let capture = null;
+  let unverifiedManifest = false;
   if (meta.c2pa) {
     const verified = await verifyC2pa(blob);
     if (verified?.verdict === 'ai') {
       return { prob: 0.99, via: `c2pa:${verified.generator || 'generative'}`, perModel: {}, perModelRaw: {} };
     }
     if (verified?.verdict === 'capture') capture = verified;
+    // The manifest either failed verification or made no generative claim.
+    // Either way the manifest's own strings are not evidence: the verified
+    // result (or its absence) supersedes the byte scan of the same bytes.
+    if (meta.aiMarker && C2PA_DERIVED_MARKERS.includes(meta.aiMarker)) {
+      meta.aiMarker = null;
+      unverifiedManifest = !verified;
+    }
   }
 
   // Unsigned generator metadata (SD/ComfyUI PNG chunks, XMP tags). Strong but
@@ -221,29 +257,41 @@ async function analyzeBytes(bytes, blob) {
   try {
     // ort-web's wasm core rejects overlapping run() calls even across
     // sessions ("Session already started"), so members run sequentially
-    let zsum = 0, wsum = 0;
     const perModel = {};
     const perModelRaw = {};
+    let zsum = Engine.manifest.fusionBias || 0;
+    let ran = 0;
     for (const m of Engine.models) {
-      const { raw, calibrated } = await runModel(m, bitmap);
-      perModel[m.spec.key] = calibrated;
-      perModelRaw[m.spec.key] = raw;
-      const w = m.spec.weight ?? 1;
-      zsum += w * logit(calibrated);
-      wsum += w;
+      try {
+        const { raw, calibrated } = await runModel(m, bitmap);
+        perModel[m.spec.key] = calibrated;
+        perModelRaw[m.spec.key] = raw;
+        zsum += (m.spec.weight ?? 1) * logit(calibrated);
+        ran++;
+      } catch (e) {
+        // one member erroring must not lose the image: it abstains (logit 0)
+        Engine.stats.modelErrors++;
+        console.warn(`[sero] ${m.spec.key} inference failed, member abstains:`, e);
+      }
     }
-    let prob = sigmoid(zsum / (wsum || 1));
+    if (!ran) throw new Error('all ensemble members failed');
+    // denominator is the weight the fusion was fitted for, so a missing or
+    // failed member abstains at logit 0 instead of rescaling the others
+    let prob = sigmoid(zsum / (Engine.wsumExpected || ran));
 
     let via = 'model';
-    if (capture) {
+    if (capture && prob < 0.9) {
       // signed capture claim: a stronger real-lean prior than bare EXIF, but
-      // still only a prior — see the asymmetry note above
-      prob = sigmoid(logit(prob) - 2.0);
+      // still only a prior — see the asymmetry note above. Guarded like the
+      // EXIF prior so a self-signed manifest cannot flip a confident AI call.
+      prob = sigmoid(logit(prob) - 1.5);
       via = `model+c2pa-capture:${capture.generator || 'camera'}`;
     } else if (meta.cameraExif && prob < 0.9) {
       // genuine camera EXIF is a real-lean prior
       prob = sigmoid(logit(prob) - 1.0);
       via = 'model+exif';
+    } else if (unverifiedManifest) {
+      via = 'model+c2pa-unverified';
     }
     return { prob, via, perModel, perModelRaw };
   } finally {
@@ -306,6 +354,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         backend: Engine.backend,
         stats: Engine.stats,
         models,
+        failedModels: Engine.failedModels,
         webgpu: !!navigator.gpu
       });
     })();

@@ -52,7 +52,11 @@ const browser = await puppeteer.launch({
 
 const requests = [];
 async function watch(target) {
-  if (!['page', 'service_worker', 'background_page', 'other'].includes(target.type())) return;
+  // attach to every context that can issue requests — pages, the service
+  // worker, the offscreen document ('other'), and worker threads (the c2pa
+  // worker and ort-web's wasm thread pool)
+  if (!['page', 'service_worker', 'background_page', 'other',
+        'webworker', 'shared_worker'].includes(target.type())) return;
   try {
     const s = await target.createCDPSession();
     await s.send('Network.enable');

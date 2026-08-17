@@ -27,7 +27,16 @@ def load(path):
     rows = json.load(open(path))
     X, y = [], []
     for r in rows:
-        pm = r.get("perModel") or {}
+        # RAW scores only: fitting against perModel (calibrated) scores and
+        # installing the result silently drops the calibration that was in
+        # effect at capture time — the exact bug this repo shipped once.
+        pm = r.get("perModelRaw")
+        if pm is None and r.get("perModel") is not None:
+            raise SystemExit(
+                f"{path}: captures carry perModel but not perModelRaw — "
+                "re-capture with a current build; fits must use raw scores"
+            )
+        pm = pm or {}
         if r.get("prob") is None or any(m not in pm for m in MEMBERS):
             continue
         X.append([logit(pm[m]) for m in MEMBERS])
@@ -97,6 +106,8 @@ print(f"\nbest subset: {[MEMBERS[i] for i in idx]}")
 print("per-slice:", {k: round(v * 100, 1) for k, v in scores.items()})
 n = len(idx)
 print("\nmanifest values (weight=1 for each member; a_i scales the member logit):")
+print(f'  top-level "fusionBias": {dd*n:.4f}   # stacker intercept, kept out of any')
+print("                                       # member so a failed model cannot drop it")
 for j, i in enumerate(idx):
-    print(f"  {MEMBERS[i]}: weight 1, calib a={c[j]*n:.4f}, b={(dd*n if j == 0 else 0):.4f}")
+    print(f"  {MEMBERS[i]}: weight 1, calib a={c[j]*n:.4f}, b=0.0")
 print("\nmembers to disable:", [MEMBERS[i] for i in range(len(MEMBERS)) if i not in idx])

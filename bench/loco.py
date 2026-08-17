@@ -23,7 +23,15 @@ def logit(p):
 def load(path):
     X, y = [], []
     for r in json.load(open(path)):
-        pm = r.get("perModel") or {}
+        # raw scores only — see fit-stack.py: fitting on calibrated scores and
+        # installing the result drops the capture-time calibration layer
+        pm = r.get("perModelRaw")
+        if pm is None and r.get("perModel") is not None:
+            raise SystemExit(
+                f"{path}: captures carry perModel but not perModelRaw — "
+                "re-capture with a current build; fits must use raw scores"
+            )
+        pm = pm or {}
         if r.get("prob") is None or any(m not in pm for m in MEMBERS):
             continue
         X.append([logit(pm[m]) for m in MEMBERS])

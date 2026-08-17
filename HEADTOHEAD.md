@@ -70,9 +70,11 @@ Earlier Sero versions, same held-out sets, for reference: v0.1 (two models)
 
 ## Method notes
 
-Fitting used 2,400 calibration images drawn with a different seed and
-row-level exclusion of every evaluation image, so all 3,200 evaluation images
-were unseen. The fusion is a linear stacker over per-model logits whose
+Fitting used 2,400 calibration images drawn with a different sampler seed
+(7654321 vs the evaluation sets' 1234567), so all 3,200 evaluation images were
+unseen by the fit; the sampler's `--exclude <eval-manifest…>` flag now
+additionally enforces row-level disjointness for any refit rather than relying
+on seed separation alone. The fusion is a linear stacker over per-model logits whose
 objective is the worst slice; leave-one-slice-out validation (fit on seven,
 score the eighth) chose the member subset — four members scored 76.7% worst
 held-out against 76.0% for the best three-member subset.
@@ -94,5 +96,8 @@ python bench/degrade.py setA jpeg60      # and web512, webp80; likewise setB
 node bench/sero-folder-bench.mjs <set-folder>
 ```
 
-Per-image scores for every run are written as JSON next to each set. Sampler
-PRNG seed 1234567 for evaluation sets, 7654321 for calibration sets.
+Per-image scores for every run are written as JSON next to each set
+(`--out` names the file explicitly). Sampler PRNG seed 1234567 for evaluation
+sets; calibration sets use
+`--seed 7654321 --exclude <eval-set>/manifest.json` for row-level
+disjointness from the evaluation images.
